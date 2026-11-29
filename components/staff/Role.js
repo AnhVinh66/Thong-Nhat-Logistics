@@ -35,6 +35,8 @@ const VIEW = {
   '/nhan-vien/han-xe': ['staff', 'accountant', 'dispatcher'],
   '/nhan-vien/lai-lo': ['staff', 'accountant'],
   '/nhan-vien/doi-chieu-dau': ['staff', 'accountant', 'dispatcher'],
+  '/nhan-vien/chuyen-xe': ['staff', 'accountant', 'dispatcher'],
+  '/nhan-vien/doi-chieu-cau-duong': ['staff', 'accountant', 'dispatcher'],
   '/nhan-vien/tai-khoan': ['staff'],
   '/nhan-vien/ca-nhan': ['staff', 'sales', 'accountant', 'dispatcher'],
 };

@@ -143,6 +143,7 @@ const sections = [
       { href: '/nhan-vien/', label: 'Tổng quan', icon: 'grid' },
       { href: '/nhan-vien/don-hang/', label: 'Đơn hàng', icon: 'route' },
       { href: '/nhan-vien/ke-hoach/', label: 'Kế hoạch chạy xe', icon: 'calendar' },
+      { href: '/nhan-vien/chuyen-xe/', label: 'Chuyến xe', icon: 'clock' },
       { href: '/nhan-vien/dinh-vi/', label: 'Định vị xe', icon: 'pin' },
       { href: '/nhan-vien/han-xe/', label: 'Hồ sơ xe', icon: 'alert' },
     ],
@@ -155,6 +156,7 @@ const sections = [
       { href: '/nhan-vien/ngan-hang/', label: 'Giao dịch ngân hàng', icon: 'bank' },
       { href: '/nhan-vien/lai-lo/', label: 'Lãi lỗ theo xe', icon: 'price' },
       { href: '/nhan-vien/doi-chieu-dau/', label: 'Đối chiếu dầu', icon: 'check' },
+      { href: '/nhan-vien/doi-chieu-cau-duong/', label: 'Đối chiếu cầu đường', icon: 'route' },
     ],
   },
   {

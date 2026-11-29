@@ -88,7 +88,7 @@ export default function Page() {
       docs[k] = docs[k] || { bien_ban: 0, bill: 0 };
       docs[k][p.kind] = (docs[k][p.kind] || 0) + 1;
     });
-    const pointDone = (k) => (docs[k]?.bien_ban || 0) > 0 && (docs[k]?.bill || 0) > 0;
+    const pointDone = (k) => (docs[k]?.bien_ban || 0) > 0; // có biên bản giao nhận = đã giao
     const docsOf = (o) => {
       const pts = pointsOf(o);
       return { ok: pts.filter((p) => pointDone(p.key)).length, total: pts.length };

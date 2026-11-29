@@ -173,7 +173,7 @@ export default function ExpenseForm({ onClose, onSaved, edit = null, draft = nul
             <label htmlFor="e-veh">Xe{needsVehicle(type) ? ' *' : ''}</label>
             <select id="e-veh" value={needsVehicle(type) ? vehicleId : ''} onChange={(e) => setVehicleId(e.target.value)} disabled={!needsVehicle(type)}>
               <option value="">
-                {!needsVehicle(type) ? 'Chỉ chọn với chi bảo dưỡng / nhiên liệu' : vehicles === null ? 'Đang tải...' : 'Chọn xe trong danh sách xe'}
+                {!needsVehicle(type) ? 'Chỉ chọn với chi bảo dưỡng / nhiên liệu / cầu đường' : vehicles === null ? 'Đang tải...' : 'Chọn xe trong danh sách xe'}
               </option>
               {(vehicles || []).map((v) => (
                 <option key={v.id} value={v.id}>

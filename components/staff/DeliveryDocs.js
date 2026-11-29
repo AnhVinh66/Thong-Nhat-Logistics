@@ -40,7 +40,9 @@ export async function compress(file) {
 }
 
 // Tải nhiều ảnh lên cho một điểm giao. Trả về { ok, total }.
-export async function uploadDocs(orderId, stopId, kind, fileList) {
+// pos: vị trí GPS lúc chụp { lat, lng, accuracy } (app lái xe bắt buộc có; văn phòng tải ảnh thì để trống)
+export async function uploadDocs(orderId, stopId, kind, fileList, pos = null) {
+  const gps = pos ? { lat: pos.lat, lng: pos.lng, accuracy_m: Math.round(pos.accuracy || 0), taken_at: new Date().toISOString() } : {};
   const files = [...(fileList || [])];
   let ok = 0;
   for (const file of files) {
@@ -49,7 +51,7 @@ export async function uploadDocs(orderId, stopId, kind, fileList) {
     const path = `${orderId}/${stopId || 'main'}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const up = await supabase.storage.from(DOCS_BUCKET).upload(path, blob, { contentType: type });
     if (up.error) continue;
-    const ins = await supabase.from('delivery_photos').insert({ order_id: orderId, stop_id: stopId || null, kind, path });
+    const ins = await supabase.from('delivery_photos').insert({ order_id: orderId, stop_id: stopId || null, kind, path, ...gps });
     if (ins.error) {
       await supabase.storage.from(DOCS_BUCKET).remove([path]);
       continue;
@@ -86,6 +88,10 @@ function KindSection({ kind, photos, urls, busy, onUpload, onDelete, readOnly })
                 <div className="thumb-ph">Đang tải...</div>
               )}
               <span className="thumb-date">{fmtDateTime(p.created_at)}</span>
+              {p.lat != null && (
+                <a className="thumb-gps" href={`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`} target="_blank" rel="noopener noreferrer"
+                  title={p.accuracy_m ? `Sai số khoảng ${p.accuracy_m} m` : undefined}>Vị trí lúc chụp</a>
+              )}
               {!readOnly && <button type="button" className="thumb-del" onClick={() => onDelete(p)} aria-label="Xoá ảnh này">✕</button>}
             </li>
           ))}
@@ -97,7 +103,8 @@ function KindSection({ kind, photos, urls, busy, onUpload, onDelete, readOnly })
   );
 }
 
-export default function DeliveryDocs({ orderId, stopId, title, onClose, onChanged, readOnly = false }) {
+// requireGps: app lái xe, phải có vị trí (gps) mới cho tải ảnh
+export default function DeliveryDocs({ orderId, stopId, title, onClose, onChanged, readOnly = false, requireGps = false, gps = null }) {
   const [photos, setPhotos] = useState([]);
   const [urls, setUrls] = useState({});
   const [loading, setLoading] = useState(true);
@@ -129,9 +136,13 @@ export default function DeliveryDocs({ orderId, stopId, title, onClose, onChange
   async function upload(kind, fileList) {
     const files = [...(fileList || [])];
     if (!files.length) return;
+    if (requireGps && !gps) {
+      setMsg({ ok: false, text: 'Chưa lấy được vị trí. Bật vị trí (GPS) trên điện thoại rồi chụp lại.' });
+      return;
+    }
     setBusy(true);
     setMsg({ ok: true, text: `Đang tải lên ${files.length} ảnh...` });
-    const { ok } = await uploadDocs(orderId, stopId, kind, files);
+    const { ok } = await uploadDocs(orderId, stopId, kind, files, gps);
     setBusy(false);
     setMsg(
       ok === files.length

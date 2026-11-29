@@ -177,6 +177,24 @@ const reports = {
     );
   },
 
+  // Các lần qua trạm thu phí (tối đa 31 ngày). TollgatePrice là giá vé (VNĐ) theo tài liệu Vietmap.
+  tollgates: async (p) => {
+    const ids = readIds(p.ids);
+    const r = readRange(p, 31);
+    const rows = await Promise.all(ids.map((id) => vietmap('GetVehicleTollgateReports', { id: String(id), ...r })));
+    return rows.flatMap((data, i) =>
+      data.map((t) => ({
+        id: ids[i],
+        from: t.FromTime,
+        to: t.ToTime,
+        fromGate: t.FromTollgate || '',
+        toGate: t.ToTollgate || '',
+        price: Number(t.TollgatePrice) || 0,
+        driver: t.Driver || '',
+      }))
+    );
+  },
+
   // Quãng đường và nhiên liệu theo ngày của từng xe. Tài liệu không ghi giới hạn, dùng 31 ngày như các báo cáo khác.
   fuel: async (p) => {
     const ids = readIds(p.ids);

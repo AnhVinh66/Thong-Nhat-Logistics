@@ -287,6 +287,28 @@ code { background: var(--soft); padding: 1px 6px; border-radius: 6px; }
 .fc-table tr.fc-err > td { background: #fef2f2; }
 .fc-table tr.fc-warn > td { background: #fffbeb; }
 .fc-map .gps-map { height: 460px; }
+/* Chuyến xe, Đối chiếu cầu đường */
+.admin .staff-table.trip-table td .muted.small { display: block; margin-top: 2px; white-space: normal; }
+.trip-table td > strong { display: block; }
+.admin .staff-table.fc-table td.trip-place { white-space: normal; min-width: 170px; max-width: 230px; }
+.trip-place > span { display: block; }
+.trip-place > span + span { margin-top: 3px; }
+.cell-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cell-head > span:first-child strong { display: block; }
+.cell-btn { flex: 0 0 auto; width: 24px; height: 24px; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+.cell-btn:hover:not(:disabled), .cell-btn.on { background: var(--soft); color: var(--navy); border-color: var(--navy); }
+.cell-btn:disabled { opacity: .45; cursor: default; }
+.trip-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: #fff4e0; color: #92400e; }
+.admin .staff-table.fc-table tr.trip-note > td, .admin .staff-table.fc-table tr.toll-detail > td { white-space: normal; background: var(--soft); }
+.toll-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 4px 2px; }
+.toll-cols h3 { font-size: .95rem; margin: 0 0 6px; }
+.toll-cols ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.pick-list { display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; }
+.pick-opt { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.pick-opt.on { border-color: var(--navy); background: var(--soft); }
+.admin .pick-opt input { flex: 0 0 auto; width: 16px; height: 16px; min-height: 0; margin: 3px 0 0; }
+.pick-opt > span:first-of-type { flex: 1; }
+.pick-opt .muted.small { display: block; margin-top: 2px; }
 /* Hạn xe & bảo dưỡng */
 .due-table { width: 100%; }
 .admin .staff-table.due-table td { white-space: nowrap; }
@@ -372,6 +394,12 @@ code { background: var(--soft); padding: 1px 6px; border-radius: 6px; }
 .drv-shot-text { display: grid; line-height: 1.25; }
 .drv-shot-text strong { font-size: 1rem; }
 .drv-shot-text small { font-size: .82rem; opacity: .9; }
+.drv-shot.nogps { background: #e3e8f0; color: #5b6b82; cursor: not-allowed; }
+.drv-gps { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 12px; background: #fff7e6; border: 1.5px solid #f5c26b; color: #6b4a00; font-weight: 600; line-height: 1.35; }
+.drv-gps.bad { background: #fdecec; border-color: #f0a3a3; color: #8a1c1c; }
+.drv-gps svg { flex: none; }
+.drv-gps button { font: inherit; font-weight: 700; flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--navy); color: #fff; cursor: pointer; }
+.thumb-gps { display: block; font-size: .75rem; padding: 0 6px 4px; color: #0b57d0; }
 .drv-view { font: inherit; font-weight: 600; display: flex; gap: 8px; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; border: 1.5px solid #c5cfdf; background: #fff; color: var(--navy); cursor: pointer; }
 .drv-reload { font: inherit; font-weight: 600; min-height: 48px; border-radius: 12px; border: 1.5px dashed #b8c4d8; background: transparent; color: var(--navy); cursor: pointer; }
 .drv-toast { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 300; background: var(--ok); color: #fff; font-weight: 700; padding: 14px 16px; border-radius: 12px; box-shadow: var(--shadow); text-align: center; }

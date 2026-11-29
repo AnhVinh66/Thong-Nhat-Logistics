@@ -34,15 +34,45 @@ function pointsOf(o) {
   }];
 }
 
-function ShotButton({ label, count, busy, onFiles }) {
+// Theo dõi vị trí điện thoại. Chứng từ chỉ được chụp khi đã có vị trí (lưu kèm ảnh để biết xe giao ở đâu, lúc nào).
+const GPS_MAX_AGE = 2 * 60000;
+function useGps() {
+  const [state, setState] = useState({ pos: null, err: '' });
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setState({ pos: null, err: 'Điện thoại / trình duyệt này không hỗ trợ định vị.' });
+      return undefined;
+    }
+    const ok = (p) => setState({ pos: { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: Date.now() }, err: '' });
+    const fail = (e) => setState((s) => ({
+        pos: s.pos,
+        err: e.code === 1
+          ? 'Bạn chưa cho phép dùng vị trí. Vào cài đặt trình duyệt → Quyền vị trí → Cho phép, rồi bấm "Thử lại".'
+          : 'Chưa lấy được vị trí. Bật GPS (Vị trí) trên điện thoại rồi bấm "Thử lại".',
+    }));
+    const opt = { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 };
+    const id = navigator.geolocation.watchPosition(ok, fail, opt);
+    // Xe đứng yên thì watchPosition ít báo lại: hỏi thêm mỗi phút để vị trí luôn mới
+    const t = setInterval(() => navigator.geolocation.getCurrentPosition(ok, fail, opt), 60000);
+    return () => {
+      navigator.geolocation.clearWatch(id);
+      clearInterval(t);
+    };
+  }, [tick]);
+  const fresh = state.pos && Date.now() - state.pos.at < GPS_MAX_AGE ? state.pos : null;
+  return { pos: fresh, err: fresh ? '' : state.err, waiting: !fresh && !state.err, retry: () => setTick((t) => t + 1) };
+}
+
+function ShotButton({ label, count, busy, noGps, onFiles }) {
   return (
-    <label className={`drv-shot ${count ? 'has' : ''} ${busy ? 'busy' : ''}`}>
-      <input type="file" accept="image/*" capture="environment" hidden disabled={busy}
+    <label className={`drv-shot ${count ? 'has' : ''} ${busy ? 'busy' : ''} ${noGps ? 'nogps' : ''}`} aria-disabled={noGps || undefined}>
+      <input type="file" accept="image/*" capture="environment" hidden disabled={busy || noGps}
         onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
       <Icon name="camera" size={26} />
       <span className="drv-shot-text">
         <strong>{busy ? 'Đang tải...' : label}</strong>
-        <small>{count ? `Đã có ${count} ảnh` : 'Chưa có ảnh'}</small>
+        <small>{noGps ? 'Cần bật vị trí' : count ? `Đã có ${count} ảnh` : 'Chưa có ảnh'}</small>
       </span>
     </label>
   );
@@ -58,6 +88,7 @@ export default function DriverApp({ driverName, email, onLogout }) {
   const [toast, setToast] = useState(null);
   const [docsFor, setDocsFor] = useState(null);
   const [pwOpen, setPwOpen] = useState(false);
+  const gps = useGps();
 
   const loadCounts = useCallback(async () => {
     const { data, error } = await supabase.from('delivery_photos').select('order_id, stop_id, kind');
@@ -106,9 +137,13 @@ export default function DriverApp({ driverName, email, onLogout }) {
 
   async function onFiles(order, point, kind, files) {
     if (!files?.length) return;
+    if (!gps.pos) {
+      setToast({ ok: false, text: 'Chưa lấy được vị trí. Bật vị trí (GPS) rồi chụp lại.' });
+      return;
+    }
     const key = `${point.key}|${kind}`;
     setBusyKey(key);
-    const { ok, total } = await uploadDocs(order.id, point.stopId, kind, files);
+    const { ok, total } = await uploadDocs(order.id, point.stopId, kind, files, gps.pos);
     setBusyKey('');
     setToast(
       ok === total
@@ -144,6 +179,13 @@ export default function DriverApp({ driverName, email, onLogout }) {
 
       <main className="drv-main">
         {err && <p className="err" role="alert">{err}</p>}
+        {tab === 'now' && !gps.pos && (
+          <div className={`drv-gps ${gps.err ? 'bad' : ''}`} role="status">
+            <Icon name="pin" size={20} />
+            <span>{gps.err || 'Đang lấy vị trí điện thoại... Cần có vị trí mới chụp được chứng từ.'}</span>
+            {gps.err && <button type="button" onClick={gps.retry}>Thử lại</button>}
+          </div>
+        )}
         {loading && !orders.length && <p className="drv-empty">Đang tải chuyến...</p>}
         {tab === 'bonus' && !loading && <DriverBonus orders={orders} />}
         {tab !== 'bonus' && !loading && !shown.length && (
@@ -174,12 +216,12 @@ export default function DriverApp({ driverName, email, onLogout }) {
 
               {points.map((p) => {
                 const c = counts[p.key] || { bien_ban: 0, bill: 0 };
-                const done = c.bien_ban > 0 && c.bill > 0;
+                const done = c.bien_ban > 0; // có biên bản giao nhận = điểm này đã giao xong
                 return (
                   <section className={`drv-point ${done ? 'done' : ''}`} key={p.key}>
                     <div className="drv-point-head">
                       <span className="drv-no">{points.length > 1 ? p.code : 'Điểm giao'}</span>
-                      {done && <span className="drv-done"><Icon name="check" size={16} /> Đủ chứng từ</span>}
+                      {done && <span className="drv-done"><Icon name="check" size={16} /> Đã giao</span>}
                     </div>
                     <p className="drv-cus">{p.name}</p>
                     {p.address && (
@@ -196,9 +238,9 @@ export default function DriverApp({ driverName, email, onLogout }) {
                     {points.length > 1 && p.fee != null && <p className="drv-cargo">Cước điểm này: <strong>{vnd(p.fee)}</strong></p>}
 
                     <div className="drv-shots">
-                      <ShotButton label="Chụp biên bản" count={c.bien_ban} busy={busyKey === `${p.key}|bien_ban`}
+                      <ShotButton label="Chụp biên bản" count={c.bien_ban} busy={busyKey === `${p.key}|bien_ban`} noGps={!gps.pos}
                         onFiles={(f) => onFiles(o, p, 'bien_ban', f)} />
-                      <ShotButton label="Chụp bill" count={c.bill} busy={busyKey === `${p.key}|bill`}
+                      <ShotButton label="Chụp bill" count={c.bill} busy={busyKey === `${p.key}|bill`} noGps={!gps.pos}
                         onFiles={(f) => onFiles(o, p, 'bill', f)} />
                     </div>
                     {(c.bien_ban > 0 || c.bill > 0) && (
@@ -231,6 +273,8 @@ export default function DriverApp({ driverName, email, onLogout }) {
           title={docsFor.title}
           onClose={() => setDocsFor(null)}
           onChanged={loadCounts}
+          requireGps
+          gps={gps.pos}
         />
       )}
     </div>
