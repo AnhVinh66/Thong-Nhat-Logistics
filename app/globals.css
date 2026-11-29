@@ -283,7 +283,7 @@ code { background: var(--soft); padding: 1px 6px; border-radius: 6px; }
 .fc-sub { margin: 0 0 8px; }
 .admin .staff-table.fc-table td { white-space: nowrap; }
 .fc-table { width: 100%; }
-.fc-table .fc-addr { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.fc-table .fc-addr { white-space: normal; min-width: 220px; max-width: 360px; overflow-wrap: anywhere; } /* địa chỉ đổ dầu hiện đầy đủ, tự xuống dòng */
 .fc-table tr.fc-err > td { background: #fef2f2; }
 .fc-table tr.fc-warn > td { background: #fffbeb; }
 .fc-map .gps-map { height: 460px; }

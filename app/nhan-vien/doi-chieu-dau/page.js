@@ -17,8 +17,8 @@ const PERIODS = [
   { id: 'month', label: 'Tháng' },
 ];
 const EXP_COLS = 'id, expense_no, expense_date, vehicle_id, amount, status, fuel_refill_id, vehicles(plate)';
-const lit = (n) => (n == null ? '—' : `${num1(n)} l`);
-const signedLit = (n) => (n == null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${num1(Math.abs(n))} l`);
+const lit = (n) => (n == null ? '—' : `${num1(n)} L`);
+const signedLit = (n) => (n == null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${num1(Math.abs(n))} L`);
 
 export default function Page() {
   const { role } = useRole();
@@ -173,7 +173,7 @@ export default function Page() {
 
       <div className="kpis" style={{ marginBottom: 14, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
         <div className="kpi"><span className="kpi-icon tone-warn"><span aria-hidden="true">⛽</span></span><span className="kpi-text"><span className="kpi-label">Tiền dầu theo phiếu chi</span><span className="kpi-value">{vnd(t.paid)}</span><span className="kpi-sub">{range.label}</span></span></div>
-        <div className="kpi"><span className="kpi-icon tone-navy"><span aria-hidden="true">l</span></span><span className="kpi-text"><span className="kpi-label">Lít hoá đơn / lít cảm biến</span><span className="kpi-value">{num1(t.invoice)} / {num1(t.sensor)}</span><span className="kpi-sub">tổng các lần đổ trong kỳ</span></span></div>
+        <div className="kpi"><span className="kpi-icon tone-navy"><span aria-hidden="true">L</span></span><span className="kpi-text"><span className="kpi-label">Lít hoá đơn / Lít cảm biến</span><span className="kpi-value">{num1(t.invoice)} / {num1(t.sensor)}</span><span className="kpi-sub">tổng các lần đổ trong kỳ</span></span></div>
         <div className="kpi"><span className={`kpi-icon ${t.diff > 0 ? 'tone-err' : 'tone-ok'}`}><span aria-hidden="true">±</span></span><span className="kpi-text"><span className="kpi-label">Chênh lệch (đã có phiếu)</span><span className={`kpi-value ${t.diff > 0 ? 'amt-out' : ''}`}>{signedLit(t.diff)}</span><span className="kpi-sub">khoảng {vnd(Math.abs(t.money))}</span></span></div>
         <div className="kpi"><span className={`kpi-icon ${t.issues ? 'tone-err' : 'tone-ok'}`}><span aria-hidden="true">!</span></span><span className="kpi-text"><span className="kpi-label">Cần kiểm tra</span><span className="kpi-value">{t.issues}</span><span className="kpi-sub">lệch lít, dầu tụt</span></span></div>
       </div>
@@ -234,7 +234,7 @@ export default function Page() {
 
       {/* ---------- Lớp 2 ---------- */}
       <h2 className="fc-title">2. Tổng hợp theo xe</h2>
-      <p className="muted small fc-sub">Chênh lệch chỉ tính các lần đổ đã có phiếu chi. Lít / 100 km theo báo cáo nhiên liệu của Vietmap, so với định mức của xe.</p>
+      <p className="muted small fc-sub">Chênh lệch chỉ tính các lần đổ đã có phiếu chi. Lít / 100 Km theo báo cáo nhiên liệu của Vietmap, so với Định mức của xe.</p>
       <div className="table-wrap">
         <table className="staff-table fc-table">
           <thead>
@@ -248,7 +248,7 @@ export default function Page() {
               <th className="num">Tiền chênh</th>
               <th className="num">Tiền dầu</th>
               <th className="num">Quãng đường</th>
-              <th className="num">Lít / 100 km</th>
+              <th className="num">Lít / 100 Km</th>
               <th className="num">Cần kiểm tra</th>
             </tr>
           </thead>
@@ -268,10 +268,10 @@ export default function Page() {
                   </td>
                   <td className="num">{s.diffMoney == null ? '—' : <span className={s.diffMoney > 0 ? 'amt-out' : ''}>{s.diffMoney < 0 ? `−${vnd(-s.diffMoney)}` : vnd(s.diffMoney)}</span>}</td>
                   <td className="num">{vnd(s.paid)}</td>
-                  <td className="num">{num1(s.km)} km</td>
+                  <td className="num">{num1(s.km)} Km</td>
                   <td className="num">
                     {s.per100 == null ? '—' : <strong className={over ? 'amt-out' : ''}>{num1(s.per100)}</strong>}
-                    <div className="muted small">định mức {s.normPer100km > 0 ? num1(s.normPer100km) : '—'}</div>
+                    <div className="muted small">Định mức {s.normPer100km > 0 ? num1(s.normPer100km) : '—'}</div>
                   </td>
                   <td className="num">{s.issues ? <span className="pill pill-err">{s.issues}</span> : <span className="pill pill-ok">0</span>}</td>
                 </tr>
@@ -304,8 +304,8 @@ export default function Page() {
                 <td>{vnDm(d.from)}</td>
                 <td>{vnHm(d.from)} – {vnHm(d.to)}</td>
                 <td><strong>{d.plate}</strong></td>
-                <td className="num">{num1(d.before)} → {num1(d.after)} l</td>
-                <td className="num"><strong className="amt-out">−{num1(d.litres)} l</strong></td>
+                <td className="num">{num1(d.before)} → {num1(d.after)} L</td>
+                <td className="num"><strong className="amt-out">−{num1(d.litres)} L</strong></td>
                 <td><button type="button" className="link-btn" onClick={() => setMapAt(d)}>Xem trên bản đồ</button></td>
                 <td><CheckCell r={d} /></td>
               </tr>

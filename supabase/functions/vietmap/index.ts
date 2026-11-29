@@ -178,7 +178,8 @@ const reports = {
     );
   },
 
-  // Các lần qua trạm thu phí (tối đa 31 ngày). TollgatePrice là giá vé (VNĐ) theo tài liệu Vietmap.
+  // Các lần qua trạm thu phí (tối đa 31 ngày). TollgatePrice là giá vé (VNĐ) theo tài liệu Vietmap; giá này thường
+  // không đúng thực tế nên trang Đối chiếu cầu đường chỉ dùng để tham khảo; tiền thật do người dùng nhập (bảng toll_passes).
   // Hỏi theo mã xe không có kết quả thì hỏi lại theo biển số (tài liệu Vietmap cho phép cả hai cách).
   tollgates: async (p) => {
     const ids = readIds(p.ids);
@@ -198,6 +199,8 @@ const reports = {
         id: ids[i],
         from: t.FromTime,
         to: t.ToTime,
+        fromGateId: String(t.FromTollgateId ?? ''),
+        toGateId: String(t.ToTollgateId ?? ''),
         fromGate: t.FromTollgate || '',
         toGate: t.ToTollgate || '',
         price: money(t.TollgatePrice),
