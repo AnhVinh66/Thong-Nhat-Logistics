@@ -1414,10 +1414,11 @@ select:disabled { background: var(--soft); color: #8a96ab; cursor: not-allowed; 
 .exp-table .refill-row > td { background: #fffbeb; }
 /* Lãi lỗ theo xe */
 .admin .staff-table.pl-table td { white-space: nowrap; }
-.dep-table { width: auto; }
+.dep-table { width: 100%; }
 .dep-table td { padding: 6px 6px; }
 .dep-table td:first-child, .dep-table th { white-space: nowrap; }
-.dep-table input { width: 180px; min-width: 0; padding: 6px 8px; font-size: .88rem; text-align: right; }
+.dep-table td:first-child { width: 1%; } /* cột Tháng vừa chữ, các cột xe chia đều phần còn lại */
+.dep-table input { width: 100%; min-width: 150px; padding: 6px 8px; font-size: .88rem; text-align: right; }
 .dep-table input.dirty { border-color: #f59e0b; background: #fffbeb; }
 .dep-table .dep-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 180px; }
 .dep-table .dep-actions input { grid-column: 1 / -1; width: 100%; text-align: left; }
@@ -1542,3 +1543,6 @@ span.viz-key.viz-cost, i.viz-key.viz-cost { background: var(--viz-cost); }
 .admin table:is(.fc-table, .exec-table, .att-pay) > :is(thead, tbody, tfoot) > tr > :is(th, td) { padding-left: 8px; padding-right: 8px; }
 /* Chữ phụ trong ô (mã, ngày, ghi chú dưới tên) cùng một cỡ */
 .admin :where(table.staff-table, table.fleet-table, table.cus-table) td :where(.small, small) { font-size: .8rem; }
+/* Mọi bảng dữ liệu giãn hết bề ngang khung chứa, kể cả bảng ít cột (Lãi lỗ, Khoá sổ, bảng trong thẻ Bảng điều hành).
+   Độ ưu tiên bằng 0 nên bảng cố ý đặt độ rộng riêng (bảng nhập Khấu hao, lãi vay: width auto) vẫn giữ nguyên. */
+:where(.admin) :where(table.staff-table) { width: 100%; }
