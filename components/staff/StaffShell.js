@@ -138,7 +138,18 @@ export default function StaffShell({ children }) {
 
 const sections = [
   {
+    title: 'Quản trị',
+    icon: 'shield',
+    links: [
+      { href: '/nhan-vien/dieu-hanh/', label: 'Bảng điều hành', icon: 'chart' },
+      { href: '/nhan-vien/canh-bao/', label: 'Trung tâm cảnh báo', icon: 'bell' },
+      { href: '/nhan-vien/ngan-sach/', label: 'Kế hoạch & ngân sách', icon: 'calc' },
+      { href: '/nhan-vien/kiem-soat/', label: 'Kiểm soát nội bộ', icon: 'shield' },
+    ],
+  },
+  {
     title: 'Điều phối',
+    icon: 'truck',
     links: [
       { href: '/nhan-vien/', label: 'Tổng quan', icon: 'grid' },
       { href: '/nhan-vien/don-hang/', label: 'Đơn hàng', icon: 'route' },
@@ -150,6 +161,7 @@ const sections = [
   },
   {
     title: 'Tài chính',
+    icon: 'bank',
     links: [
       { href: '/nhan-vien/thu-tien/', label: 'Thu tiền', icon: 'money' },
       { href: '/nhan-vien/chi-tien/', label: 'Chi tiền', icon: 'out' },
@@ -161,6 +173,7 @@ const sections = [
   },
   {
     title: 'Dữ liệu',
+    icon: 'doc',
     links: [
       { href: '/nhan-vien/khach-hang/', label: 'Khách hàng', icon: 'users' },
       { href: '/nhan-vien/xe/', label: 'Danh sách xe', icon: 'truck' },
@@ -170,6 +183,7 @@ const sections = [
   },
   {
     title: 'Hệ thống',
+    icon: 'key',
     links: [{ href: '/nhan-vien/tai-khoan/', label: 'Tài khoản', icon: 'key' }],
   },
 ];
@@ -213,6 +227,10 @@ function AdminLayout({ role, userId, pathname, email, login, onLogout, children 
     .map((s) => ({ ...s, links: s.links.filter((l) => canView(role, l.href)) }))
     .filter((s) => s.links.length);
   const current = sections.flatMap((s) => s.links).find((l) => isActive(l.href));
+  // Menu thu gọn theo nhóm: mỗi lúc mở một nhóm; khi chuyển trang thì mở nhóm chứa trang đó
+  const currentGroup = visible.find((s) => s.links.some((l) => isActive(l.href)))?.title || '';
+  const [openGroup, setOpenGroup] = useState(currentGroup);
+  useEffect(() => { if (currentGroup) setOpenGroup(currentGroup); }, [currentGroup]);
 
   // Đóng menu khi chuyển trang hoặc bấm Esc
   useEffect(() => setOpen(false), [pathname]);
@@ -231,22 +249,40 @@ function AdminLayout({ role, userId, pathname, email, login, onLogout, children 
           <button className="side-close" onClick={() => setOpen(false)} aria-label="Đóng menu"><Icon name="close" size={22} /></button>
         </div>
         <nav className="side-nav">
-          {visible.map((s) => (
-            <div className="side-group" key={s.title}>
-              <p className="side-title">{s.title}</p>
-              {s.links.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className={`side-link ${isActive(l.href) ? 'active' : ''}`}
-                  aria-current={isActive(l.href) ? 'page' : undefined}
+          {visible.map((s) => {
+            const isOpen = openGroup === s.title;
+            const id = `side-sub-${s.icon}`;
+            return (
+              <div className={`side-group ${isOpen ? 'is-open' : ''}`} key={s.title}>
+                <button
+                  type="button"
+                  className={`side-link side-head ${s.title === currentGroup ? 'has-active' : ''}`}
+                  aria-expanded={isOpen}
+                  aria-controls={id}
+                  onClick={() => setOpenGroup(isOpen ? '' : s.title)}
                 >
-                  <Icon name={l.icon} size={20} />
-                  <span>{l.label}</span>
-                </Link>
-              ))}
-            </div>
-          ))}
+                  <Icon name={s.icon} size={20} />
+                  <span>{s.title}</span>
+                  <span className="side-chev" aria-hidden="true" />
+                </button>
+                {isOpen && (
+                  <div className="side-sub" id={id}>
+                    {s.links.map((l) => (
+                      <Link
+                        key={l.href}
+                        href={l.href}
+                        className={`side-link ${isActive(l.href) ? 'active' : ''}`}
+                        aria-current={isActive(l.href) ? 'page' : undefined}
+                      >
+                        <Icon name={l.icon} size={18} />
+                        <span>{l.label}</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
         <div className="side-foot">
           <a className="side-link" href="/" target="_blank" rel="noopener noreferrer">

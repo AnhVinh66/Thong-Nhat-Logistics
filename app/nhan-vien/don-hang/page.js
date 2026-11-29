@@ -303,6 +303,22 @@ export default function Page() {
       parkSum = Number(editing.parking_fee || 0);
     }
 
+    // Đơn mới: cảnh báo nếu khách đang nợ vượt (hoặc sẽ vượt) hạn mức nợ Admin đặt (supabase/quan-tri.sql)
+    if (!editing.id) {
+      const add = {};
+      if (multi) stops.forEach((st) => (add[st.customer_id] = (add[st.customer_id] || 0) + Number(st.fee || 0)));
+      else add[editing.customer_id] = fee;
+      const { data: cr } = await supabase.rpc('customer_credit', { p_customers: Object.keys(add) });
+      const over = (cr || []).filter((c) => c.credit_limit != null && Number(c.debt) + add[c.customer_id] > Number(c.credit_limit));
+      if (over.length) {
+        const text = over.map((c) => {
+          const name = cusName(customers.find((x) => x.id === c.customer_id)) || 'Khách hàng';
+          return `• ${name}: đang nợ ${vnd(c.debt)}${Number(c.debt_60) ? ` (quá 60 ngày ${vnd(c.debt_60)})` : ''}, thêm đơn này ${vnd(add[c.customer_id])} → ${vnd(Number(c.debt) + add[c.customer_id])}, vượt hạn mức ${vnd(c.credit_limit)}.`;
+        }).join('\n');
+        if (!window.confirm(`CẢNH BÁO VƯỢT HẠN MỨC NỢ\n\n${text}\n\nVẫn tạo đơn hàng?`)) return;
+      }
+    }
+
     setBusy(true);
     const veh = vehicles.find((x) => x.plate === editing.plate);
     const payload = {

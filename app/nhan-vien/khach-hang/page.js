@@ -6,6 +6,8 @@ import { useRole, roleLabel } from '../../../components/staff/Role';
 import Modal from '../../../components/staff/Modal';
 import RowActions, { ViewBtn, DeleteBtn } from '../../../components/staff/RowActions';
 import { exportCustomersExcel } from '../../../lib/exportCustomers';
+import MoneyInput from '../../../components/staff/MoneyInput';
+import AgingTable from '../../../components/staff/AgingTable';
 
 const blank = { name: '', phone: '', email: '', address: '', company: '', tax_code: '', type: 'le', note: '' };
 const dmy = fmtDate;
@@ -184,8 +186,11 @@ export default function Page() {
     }
     setBusy(true);
     const { id, created_at, customer_no, ...fields } = editing;
-    if (!assignCustomer) delete fields.sales_user_id; // chỉ Admin được đổi người phụ trách
-    else if (!fields.sales_user_id) fields.sales_user_id = null;
+    if (!assignCustomer) { delete fields.sales_user_id; delete fields.credit_limit; } // chỉ Admin đổi người phụ trách, hạn mức nợ
+    else {
+      if (!fields.sales_user_id) fields.sales_user_id = null;
+      if ('credit_limit' in fields) fields.credit_limit = fields.credit_limit === '' || fields.credit_limit == null ? null : Number(fields.credit_limit);
+    }
     const clean = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]));
     const { error } = id
       ? await supabase.from('customers').update(clean).eq('id', id)
@@ -232,7 +237,12 @@ export default function Page() {
   }
 
   const [editParam, setEditParam] = useState(null);
-  useEffect(() => { setEditParam(new URLSearchParams(window.location.search).get('edit')); }, []);
+  const [view, setView] = useState('list'); // list | aging (Tuổi nợ)
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    setEditParam(sp.get('edit'));
+    if (sp.get('xem') === 'tuoi-no') setView('aging');
+  }, []);
   useEffect(() => {
     if (!editParam || !rows.length) return;
     const r = rows.find((x) => x.id === editParam);
@@ -260,7 +270,13 @@ export default function Page() {
         </div>
       </div>
 
-      <div className="toolbar">
+      <div className="seg" role="tablist" aria-label="Chế độ xem" style={{ marginBottom: 14 }}>
+        <button type="button" role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>Danh sách khách hàng</button>
+        <button type="button" role="tab" aria-selected={view === 'aging'} className={view === 'aging' ? 'on' : ''} onClick={() => setView('aging')}>Tuổi nợ &amp; hạn mức</button>
+      </div>
+      {view === 'aging' && <AgingTable customers={rows} staffById={staffById} />}
+
+      <div className="toolbar" style={view === 'aging' ? { display: 'none' } : undefined}>
         <input aria-label="Tìm kiếm" placeholder="Tìm theo mã KH, tên, SĐT, công ty, MST..." value={q} onChange={(e) => setQ(e.target.value)} />
         <select aria-label="Lọc theo nhân viên phụ trách" value={owner} onChange={(e) => setOwner(e.target.value)}>
           <option value="">Mọi nhân viên phụ trách</option>
@@ -283,7 +299,7 @@ export default function Page() {
       {err && <p className="err" role="alert">{err}</p>}
       {exportMsg && <p className={exportMsg.ok ? 'ok-msg' : 'err'} role="status">{exportMsg.text}</p>}
 
-      <table className="cus-table">
+      <table className="cus-table" style={view === 'aging' ? { display: 'none' } : undefined}>
         <thead>
           <tr>
             <th className="c-date">Ngày tạo</th>
@@ -335,6 +351,7 @@ export default function Page() {
                 <td className="c-debt" data-label="Công nợ">
                   <div>
                     <strong className={d?.debt ? 'debt-has' : 'debt-zero'}>{vnd(d?.debt || 0)}</strong>
+                    {r.credit_limit != null && (d?.debt || 0) > Number(r.credit_limit) && <div><span className="pill pill-err" title={`Hạn mức nợ ${vnd(r.credit_limit)}`}>Vượt hạn mức</span></div>}
                     {d && <div className="muted small">{d.orders.size} đơn{d.paid > 0 ? ` · đã thu ${vnd(d.paid)}` : ''}</div>}
                     <button
                       type="button"
@@ -406,6 +423,13 @@ export default function Page() {
                   {staffList.map((u) => <option key={u.user_id} value={u.user_id}>{u.name} – {roleLabel[u.role]}</option>)}
                 </select>
                 {!editing.id && <p className="muted small" style={{ margin: 0 }}>Mặc định là người tạo khách hàng.</p>}
+              </div>
+            )}
+            {assignCustomer && (
+              <div className="field">
+                <label htmlFor="f-limit">Hạn mức nợ (đồng)</label>
+                <MoneyInput id="f-limit" value={editing.credit_limit == null ? '' : String(editing.credit_limit)} onChange={(v) => setEditing((x) => ({ ...x, credit_limit: v }))} placeholder="Để trống = không giới hạn" />
+                <p className="muted small" style={{ margin: 0 }}>Khi tạo đơn mới cho khách đang nợ vượt mức này, hệ thống cảnh báo người tạo đơn. Chỉ Admin đặt hạn mức.</p>
               </div>
             )}
             <div className="field"><label htmlFor="f-note">Ghi chú</label><textarea id="f-note" rows={3} value={editing.note || ''} onChange={set('note')} /></div>

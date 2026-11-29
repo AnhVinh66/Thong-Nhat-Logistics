@@ -15,6 +15,11 @@ import { compress } from '../../../components/staff/DeliveryDocs';
 import { syncRefills, isWaiting, refillDay, refillTime, refillContent } from '../../../lib/fuelRefills';
 import { callVietmap, plateKey } from '../../../lib/vietmap';
 import { shiftAnchor, todayIso } from '../../../lib/period';
+import { loadSettings, DEFAULT_SETTINGS } from '../../../lib/mgmt';
+
+// Duyệt chi theo hạn mức (database cũng chặn, xem supabase/quan-tri.sql): Admin duyệt mọi phiếu;
+// Kế toán chỉ duyệt phiếu DƯỚI ngưỡng và không phải do chính mình lập.
+const canApprove = (role, userId, row, limit) => role === 'staff' || (role === 'accountant' && Number(row.amount) < limit && row.created_by !== userId);
 
 const dmy = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 const stamp = fmtDateTime;
@@ -68,12 +73,13 @@ async function findNewRefills() {
   } catch {}
 }
 
-function StatusPill({ status }) {
-  return <span className={`st-pill st-${status}`}>{expenseStatus[status]}</span>;
+function StatusPill({ status, needAdmin }) {
+  return <>{<span className={`st-pill st-${status}`}>{expenseStatus[status]}</span>}{needAdmin && <span className="pill pill-blue need-admin" title="Từ ngưỡng duyệt trở lên: chỉ Admin duyệt">Cần Admin duyệt</span>}</>;
 }
 
-function Detail({ row, recon, onClose, onChanged, onEdit, onStatus }) {
-  const { manageAllExpenses, userId } = useRole();
+function Detail({ row, recon, onClose, onChanged, onEdit, onStatus, limit }) {
+  const { manageAllExpenses, userId, role } = useRole();
+  const approvable = canApprove(role, userId, row, limit);
   const mine = manageAllExpenses || row.created_by === userId;
   const [photos, setPhotos] = useState([]);
   const [urls, setUrls] = useState({});
@@ -186,7 +192,9 @@ function Detail({ row, recon, onClose, onChanged, onEdit, onStatus }) {
         {manageAllExpenses && s !== 'pending' && <button className="btn btn-outline" style={{ marginRight: 'auto' }} onClick={() => onStatus(row, s === 'paid' ? 'approved' : 'pending')}>↩ Hoàn về {s === 'paid' ? 'Đã duyệt' : 'Chờ duyệt'}</button>}
         <button className="btn btn-outline" onClick={onClose}>Đóng</button>
         {mine && s === 'pending' && <button className="btn btn-outline" onClick={() => onEdit(row)}>Sửa phiếu</button>}
-        {manageAllExpenses && s === 'pending' && <button className="btn btn-primary" onClick={() => onStatus(row, 'approved')}>Duyệt</button>}
+        {manageAllExpenses && s === 'pending' && (approvable
+          ? <button className="btn btn-primary" onClick={() => onStatus(row, 'approved')}>Duyệt</button>
+          : <button className="btn btn-primary" disabled title={row.created_by === userId ? 'Không được tự duyệt phiếu do chính mình lập' : `Phiếu từ ${vnd(limit)} trở lên: chỉ Admin duyệt`}>{row.created_by === userId ? 'Không tự duyệt phiếu của mình' : 'Chờ Admin duyệt'}</button>)}
         {manageAllExpenses && s === 'approved' && <button className="btn btn-primary" onClick={() => onStatus(row, 'paid')}>Đánh dấu Đã thanh toán</button>}
       </div>
     </Modal>
@@ -194,7 +202,9 @@ function Detail({ row, recon, onClose, onChanged, onEdit, onStatus }) {
 }
 
 export default function Page() {
-  const { manageAllExpenses, viewRefills, userId } = useRole();
+  const { manageAllExpenses, viewRefills, userId, role } = useRole();
+  const [limit, setLimit] = useState(DEFAULT_SETTINGS.approve_limit);
+  useEffect(() => { if (manageAllExpenses) loadSettings().then((x) => setLimit(Number(x.approve_limit))); }, [manageAllExpenses]);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
@@ -270,7 +280,8 @@ export default function Page() {
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
     return rows.filter((r) => {
-      if (fStatus && r.status !== fStatus) return false;
+      if (fStatus === 'mine') { if (r.status !== 'pending' || !canApprove(role, userId, r, limit)) return false; }
+      else if (fStatus && r.status !== fStatus) return false;
       if (fType && r.type !== fType) return false;
       if (fMethod && r.method !== fMethod) return false;
       if (fRec && recon[r.id]?.state !== fRec) return false;
@@ -279,7 +290,7 @@ export default function Page() {
       if (!s) return true;
       return [expenseCode(r.expense_no), purposeOf(r), r.content, r.created_by_name].some((v) => (v || '').toLowerCase().includes(s));
     });
-  }, [rows, q, fStatus, fType, fMethod, fRec, from, to, recon]);
+  }, [rows, q, fStatus, fType, fMethod, fRec, from, to, recon, role, userId, limit]);
 
   const shownRefills = useMemo(() => {
     if ((fStatus && fStatus !== 'waiting') || (fType && fType !== 'fuel') || fMethod || fRec) return [];
@@ -363,6 +374,7 @@ export default function Page() {
         <input aria-label="Tìm kiếm" placeholder="Tìm theo mã phiếu, mục đích, nội dung, người tạo..." value={q} onChange={(e) => setQ(e.target.value)} />
         <select aria-label="Trạng thái" value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
           <option value="">Mọi trạng thái</option>
+          {manageAllExpenses && <option value="mine">Chờ tôi duyệt</option>}
           {viewRefills && <option value="waiting">Chờ nhập tiền</option>}
           {Object.entries(expenseStatus).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
@@ -441,7 +453,7 @@ export default function Page() {
                   {r.bank_accounts && <div className="muted small">{r.bank_accounts.bank_name}</div>}
                 </td>
                 <td className="x-amt"><strong style={{ color: 'var(--err)' }}>{vnd(r.amount)}</strong></td>
-                <td className="x-status"><StatusPill status={r.status} /></td>
+                <td className="x-status"><StatusPill status={r.status} needAdmin={r.status === 'pending' && Number(r.amount) >= limit} /></td>
                 <td className="x-by">{r.created_by_name || '—'}</td>
                 <td className="x-act">
                   <div className="actions">
@@ -467,6 +479,7 @@ export default function Page() {
           onChanged={load}
           onEdit={(r) => { setOpen(null); setForm({ edit: r }); }}
           onStatus={changeStatus}
+          limit={limit}
         />
       )}
 

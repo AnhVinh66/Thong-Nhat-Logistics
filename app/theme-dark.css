@@ -294,6 +294,20 @@ html[data-theme="dark"] .admin .gps-arrow { border-bottom: 9px solid hsl(220, 25
 html[data-theme="dark"] .admin .exp-table .refill-row > td { background: hsl(48, 45%, 17%); }
 html[data-theme="dark"] .admin .dep-table input.dirty { background: hsl(48, 45%, 17%); }
 html[data-theme="dark"] .admin .gps-stop { border: 2px solid hsl(220, 25%, 24%); }
+html[data-theme="dark"] .admin .staff-table tr.row-click:hover td { background: hsl(216, 45%, 15%); }
+html[data-theme="dark"] .admin .kpi-btn:hover { border-color: hsl(217, 29%, 33%); }
+html[data-theme="dark"] .admin .alert-group { background: hsl(220, 30%, 14%); }
+html[data-theme="dark"] .admin .alert-group-head { background: hsl(210, 40%, 15%); }
+html[data-theme="dark"] .admin .plan-total td { background: hsl(210, 40%, 15%); }
+html[data-theme="dark"] .admin .plan-bar { background: hsl(215, 35%, 20%); }
+html[data-theme="dark"] .admin .plan-bar-muted > span { background: hsl(215, 20%, 45%); }
+html[data-theme="dark"] .admin .exec-card { background: hsl(220, 30%, 14%); }
+html[data-theme="dark"] .admin .exec-details summary { color: hsl(217, 90%, 71%); }
+html[data-theme="dark"] .admin .aging-detail > td { background: hsl(210, 40%, 15%); }
+html[data-theme="dark"] .admin .viz-hit.on { fill: hsla(213, 72%, 86%, 0.05); }
+html[data-theme="dark"] .admin .viz-tip { background: hsl(220, 30%, 14%); }
+html[data-theme="dark"] .admin table.staff-table:not(.att-table):not(.due-grid) > thead > tr > th { background: #22406b; }
+html[data-theme="dark"] .admin table.cus-table > thead > tr > th { background: #22406b; }
 @media (max-width: 1080px) {
 html[data-theme="dark"] .admin .nav { background: hsl(220, 30%, 14%); }
 }

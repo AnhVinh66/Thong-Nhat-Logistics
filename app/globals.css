@@ -1428,3 +1428,117 @@ select:disabled { background: var(--soft); color: #8a96ab; cursor: not-allowed; 
 .lp-ok { color: var(--ok); font-size: .88rem; margin: 0 0 10px; font-weight: 600; }
 .gps-stop { width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid white; border-radius: 50%; background: #b45309; color: white; font-size: .74rem; font-weight: 700; }
 @media (max-width: 1100px) { .gps-grid { grid-template-columns: 1fr; } }
+
+/* ===== Giai đoạn 3 — Quản trị: Trung tâm cảnh báo, Kiểm soát, Ngân sách, Bảng điều hành ===== */
+.admin .staff-table td.nowrap, .admin .staff-table th.nowrap { white-space: nowrap; }
+/* Menu trái thu gọn theo nhóm: bấm tên nhóm để mở các mục bên trong */
+.side-nav { gap: 4px; }
+.side-head { font-weight: 700; color: #e6ecf5; }
+.side-head.has-active { color: #fff; }
+.side-head.has-active svg { color: var(--orange); opacity: 1; }
+.side-chev { margin-left: auto; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); opacity: .6; transition: transform .18s ease; flex: none; }
+.side-group.is-open .side-chev { transform: rotate(45deg); }
+.side-group.is-open .side-head { background: rgba(255,255,255,.05); }
+.side-sub { display: grid; gap: 2px; margin: 2px 0 6px 21px; padding-left: 10px; border-left: 1px solid rgba(255,255,255,.12); }
+.side-sub .side-link { min-height: 38px; padding: 8px 10px; font-size: .9rem; font-weight: 500; }
+.side-sub .side-link.active { font-weight: 700; }
+.admin .staff-table tr.row-click { cursor: pointer; }
+.admin .staff-table tr.row-click:hover td { background: #f7f9fc; }
+.kpi-btn { font: inherit; text-align: left; cursor: pointer; width: 100%; }
+.kpi-btn:hover { border-color: #c5cfdf; box-shadow: 0 6px 16px rgba(11,37,69,.08); }
+.kpi-btn.on { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
+.alert-empty { text-align: center; }
+.alert-empty:hover { transform: none; box-shadow: none; }
+.alert-group { background: #fff; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 14px; overflow: hidden; }
+.alert-group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: #f8fafc; }
+.alert-group-head h2 { font-size: 1.02rem; margin: 0; }
+.alert-list { list-style: none; margin: 0; padding: 0; }
+.alert-item { display: grid; grid-template-columns: 92px 1fr auto; gap: 12px; align-items: center; padding: 10px 16px; border-left: 4px solid transparent; }
+.alert-item + .alert-item { border-top: 1px solid var(--line); }
+.alert-item.tone-line-err { border-left-color: #dc2626; }
+.alert-item.tone-line-warn { border-left-color: #f59e0b; }
+.alert-item .pill { justify-self: start; }
+.alert-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.alert-title { font-weight: 700; color: var(--navy); text-decoration: none; }
+.alert-title:hover { text-decoration: underline; }
+.alert-side { text-align: right; }
+.task-table td { vertical-align: middle; }
+.lock-table td { vertical-align: middle; }
+.log-diff { font-size: .84rem; }
+.log-diff s { text-decoration-thickness: 1px; }
+.settings-card { max-width: 720px; }
+.settings-card:hover { transform: none; box-shadow: none; border-color: var(--line); }
+.need-admin { margin-left: 6px; }
+.plan-sec { margin-bottom: 22px; }
+.bud-table { width: 100%; }
+.plan-sec h2 { font-size: 1.15rem; margin: 0 0 8px; }
+.plan-in { width: 150px; text-align: right; padding: 6px 10px; min-height: 36px; }
+.plan-in-sm { width: 100px; }
+.plan-total td { background: #f8fafc; }
+.plan-bar { display: inline-block; width: 140px; height: 8px; border-radius: 99px; background: #e8edf4; overflow: hidden; vertical-align: middle; }
+.plan-bar > span { display: block; height: 100%; border-radius: 99px; }
+.plan-bar-ok > span { background: #16a34a; }
+.plan-bar-warn > span { background: #f59e0b; }
+.plan-bar-err > span { background: #dc2626; }
+.plan-bar-muted > span { background: #94a3b8; }
+.exec-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 14px; }
+.exec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.exec-grid-2 { margin-top: 14px; }
+.exec-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.exec-wide { grid-column: 1 / -1; }
+.exec-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.exec-card-head h2 { font-size: 1.05rem; margin: 0; }
+.exec-dl { display: grid; grid-template-columns: 1fr auto; gap: 7px 14px; margin: 0 0 8px; }
+.exec-dl dt { color: var(--muted); }
+.exec-dl dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.exec-dl .exec-dl-total { border-top: 1px solid var(--line); padding-top: 7px; color: inherit; }
+.exec-details summary { cursor: pointer; font-weight: 600; font-size: .88rem; color: #0b57d0; margin-top: 6px; }
+.exec-block { margin-bottom: 14px; }
+.seg-sm button { padding: 6px 12px; min-height: 34px; font-size: .84rem; }
+.aging-bars { display: flex; flex-direction: column; gap: 10px; }
+.aging-row { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; align-items: center; }
+.aging-row .plan-bar { width: 100%; height: 10px; }
+.aging-table { width: 100%; }
+.aging-table td { vertical-align: middle; }
+.aging-detail > td { background: #f8fafc; padding: 8px 16px 14px; }
+.admin { --viz-rev: #2a78d6; --viz-cost: #eb6834; }
+html[data-theme="dark"] .admin { --viz-rev: #3987e5; --viz-cost: #d95926; }
+.viz-trend { position: relative; }
+.viz-trend svg { width: 100%; height: auto; display: block; }
+.viz-grid { stroke: #e8edf4; stroke-width: 1; }
+.viz-axis { font-size: 11px; fill: var(--muted); }
+.viz-rev { fill: var(--viz-rev); }
+.viz-cost { fill: var(--viz-cost); }
+.viz-hit { fill: transparent; }
+.viz-hit.on { fill: rgba(11,37,69,.05); }
+.viz-legend { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; color: var(--muted); }
+.viz-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 2px 0 8px; vertical-align: -1px; }
+span.viz-key.viz-rev, i.viz-key.viz-rev { background: var(--viz-rev); }
+span.viz-key.viz-cost, i.viz-key.viz-cost { background: var(--viz-cost); }
+.viz-tip { position: absolute; top: 0; transform: translateX(-50%); background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 20px rgba(11,37,69,.12); padding: 8px 12px; font-size: .82rem; display: flex; flex-direction: column; gap: 2px; pointer-events: none; white-space: nowrap; }
+.viz-tip .viz-key { margin-left: 0; margin-right: 6px; }
+
+/* ===== Chuẩn chung cho mọi bảng dữ liệu trong CMS =====
+   Một kiểu tiêu đề (nền xanh đậm, chữ trắng 13px đậm), một cỡ chữ nội dung (14.5px), một khoảng đệm ô.
+   Chữ căn trái, cột số tiền (.num) căn phải cả tiêu đề lẫn nội dung.
+   Dùng :where() để độ ưu tiên thấp: quy tắc riêng có chủ đích (cột căn giữa, dòng chi tiết, ô màu) vẫn thắng.
+   Không áp cho bảng lịch dạng lưới: Kế hoạch chạy xe, Chấm công, Hạn giấy tờ dạng lưới. */
+.admin :where(th) { text-align: left; }
+.admin :where(th.num, td.num) { text-align: right; }
+.admin :where(table.staff-table, table.fleet-table, table.cus-table):where(:not(.att-table, .due-grid)) > thead > tr > th {
+  font-size: .82rem; font-weight: 700; line-height: 1.35; padding: 11px 12px; text-transform: none; letter-spacing: 0;
+}
+/* Màu tiêu đề tách riêng, không có dấu phẩy trong ngoặc, để scripts/gen-dark-css.mjs sinh đúng bản tối */
+.admin table.staff-table:not(.att-table):not(.due-grid) > thead > tr > th { background: var(--navy); color: #fff; }
+.admin table.cus-table > thead > tr > th { background: var(--navy); color: #fff; }
+.admin :where(table.staff-table, table.fleet-table, table.cus-table):where(:not(.att-table, .due-grid)) > :is(tbody, tfoot) > tr > td {
+  font-size: .9rem; line-height: 1.45; padding: 10px 12px;
+}
+/* Bảng trong hộp thoại, thẻ nhỏ và bảng nhập liệu: cùng cỡ chữ, đệm gọn hơn */
+.admin :where(.modal, .exec-card) :where(table.staff-table, table.fleet-table, table.cus-table) > :is(thead, tbody, tfoot) > tr > :is(th, td),
+.admin :where(table.dep-table) > :is(thead, tbody, tfoot) > tr > :is(th, td) { padding: 8px 10px; }
+/* Bảng nhiều cột (đối chiếu, chuyến xe, lãi lỗ từng xe, lương): tiêu đề được xuống 2 dòng, đệm ngang hẹp hơn để vừa khung */
+.admin table:is(.fc-table, .exec-table, .att-pay) > thead > tr > th, .admin .exec-card table > thead > tr > th { white-space: normal; }
+.admin table:is(.fc-table, .exec-table, .att-pay) > :is(thead, tbody, tfoot) > tr > :is(th, td) { padding-left: 8px; padding-right: 8px; }
+/* Chữ phụ trong ô (mã, ngày, ghi chú dưới tên) cùng một cỡ */
+.admin :where(table.staff-table, table.fleet-table, table.cus-table) td :where(.small, small) { font-size: .8rem; }
