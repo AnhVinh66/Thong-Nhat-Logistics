@@ -14,6 +14,7 @@ const PERIODS = [
 ];
 
 function stateOf(r) {
+  if (r.passes.length && !r.real) return { tone: 'warn', label: 'Qua trạm, Vietmap chưa có giá vé' };
   if (r.diff === 0) return { tone: 'ok', label: 'Khớp' };
   if (!r.orders.length) return { tone: 'err', label: 'Qua trạm, không có đơn' };
   if (!r.passes.length) return { tone: 'err', label: 'Đơn có phí, GPS không qua trạm' };
@@ -92,7 +93,7 @@ export default function Page() {
         })
         .sort((a, b) => vnTime(a.from) - vnTime(b.from));
       return { ...r, passes, real, onOrders, diff: real - onOrders };
-    }).filter((r) => r.real || r.onOrders).sort((a, b) => b.day.localeCompare(a.day) || a.plate.localeCompare(b.plate));
+    }).filter((r) => r.passes.length || r.real || r.onOrders).sort((a, b) => b.day.localeCompare(a.day) || a.plate.localeCompare(b.plate));
   }, [data, cars]);
 
   const shown = rows.filter((r) => (!plate || plateKey(r.plate) === plate) && (!onlyDiff || r.diff !== 0));
@@ -135,6 +136,11 @@ export default function Page() {
       </div>
 
       {err && <p className="err" role="alert">{err}</p>}
+      {data && !data.passes.length && t.onOrders > 0 && (
+        <p className="err" role="status">
+          Vietmap không trả về lần qua trạm thu phí nào trong kỳ này, nên cột Thực tế đang là 0 đ. Nếu báo cáo Trạm thu phí trên trang Vietmap vẫn có dữ liệu, hãy báo người quản trị hệ thống kiểm tra Edge Function “vietmap”.
+        </p>
+      )}
       <p className="muted small fc-sub">
         Mỗi dòng là một xe trong một ngày: cộng giá vé các trạm thu phí Vietmap ghi nhận, so với tổng phí cầu đường nhập trên các đơn của xe hôm đó. Lệch bất kỳ số tiền nào đều báo đỏ.
         Bấm “Chi tiết” để xem từng lần qua trạm (thuộc đơn nào nếu đã tính giờ chuyến ở trang Chuyến xe).

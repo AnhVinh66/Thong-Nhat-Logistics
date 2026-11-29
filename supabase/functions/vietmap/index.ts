@@ -106,6 +106,7 @@ const listVehicles = () =>
     (await vietmap('getvehicles')).map((v) => ({
       id: v.Id,
       plate: v.ActualPlate || v.Plate,
+      vmPlate: v.Plate || v.ActualPlate || '', // biển số dạng Vietmap dùng làm tham số "plate" khi gọi báo cáo
       type: v.VehicleTypeName || '',
       normPer100km: v.FuelPer100km ?? 0,
     }))
@@ -178,10 +179,20 @@ const reports = {
   },
 
   // Các lần qua trạm thu phí (tối đa 31 ngày). TollgatePrice là giá vé (VNĐ) theo tài liệu Vietmap.
+  // Hỏi theo mã xe không có kết quả thì hỏi lại theo biển số (tài liệu Vietmap cho phép cả hai cách).
   tollgates: async (p) => {
     const ids = readIds(p.ids);
     const r = readRange(p, 31);
-    const rows = await Promise.all(ids.map((id) => vietmap('GetVehicleTollgateReports', { id: String(id), ...r })));
+    const plateOf = Object.fromEntries((await listVehicles()).map((c) => [c.id, c.vmPlate]));
+    const rows = await Promise.all(
+      ids.map(async (id) => {
+        const byId = await vietmap('GetVehicleTollgateReports', { id: String(id), ...r });
+        if (byId.length || !plateOf[id]) return byId;
+        return vietmap('GetVehicleTollgateReports', { plate: plateOf[id], ...r });
+      })
+    );
+    // Giá vé có thể là số (40000) hoặc chuỗi có dấu phân cách ("40.000", "40,000"): chỉ giữ chữ số
+    const money = (v) => Number(String(v ?? '').replace(/\D/g, '')) || 0;
     return rows.flatMap((data, i) =>
       data.map((t) => ({
         id: ids[i],
@@ -189,7 +200,7 @@ const reports = {
         to: t.ToTime,
         fromGate: t.FromTollgate || '',
         toGate: t.ToTollgate || '',
-        price: Number(t.TollgatePrice) || 0,
+        price: money(t.TollgatePrice),
         driver: t.Driver || '',
       }))
     );
