@@ -15,6 +15,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Kiểm tra phần tính toán (tests/). Có test sai thì dừng tại đây: không build, không upload lên Hostinger,
+      # website giữ nguyên bản đang chạy.
+      - name: Chạy test
+        run: npm test
       - run: npm run build
         env:
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}

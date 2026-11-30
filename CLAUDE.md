@@ -23,7 +23,7 @@ Test chỉ bao phần tính toán thuần trong `lib/` (không gọi Supabase): 
 
 - **Chỉ làm và kiểm tra giao diện máy tính (desktop).** Không thêm hay kiểm tra giao diện điện thoại, nhưng cũng không xoá các style mobile đang có. Ngoại lệ: `components/staff/DriverApp.js` là app lái xe chỉ dùng trên điện thoại, cần hỏi trước khi bỏ qua bước kiểm tra trên điện thoại.
 - Chữ trên giao diện và thông báo commit viết bằng tiếng Việt.
-- Push lên `main` sẽ tự deploy lên Hostinger, nên chỉ commit và push khi được yêu cầu.
+- Push lên `main` sẽ tự deploy lên Hostinger, nên chỉ commit và push khi được yêu cầu. Workflow deploy chạy `npm test` trước khi build: có test sai thì không deploy, nên chạy `npm test` trên máy trước khi push.
 
 ## Quy trình làm tính năng
 
