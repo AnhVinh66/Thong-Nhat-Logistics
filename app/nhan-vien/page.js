@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { supabase, vnd, orderCode, stopCode, cusName } from '../../lib/supabase';
 import Icon from '../../components/Icon';
 import WeekCharts from '../../components/staff/WeekCharts';
+import { useRole } from '../../components/staff/Role';
 
 const pad = (n) => String(n).padStart(2, '0');
 const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -50,6 +51,7 @@ function DocsPill({ ok, total }) {
 }
 
 export default function Page() {
+  const { addOrder } = useRole();
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [today, setToday] = useState(() => isoOf(new Date()));
@@ -141,7 +143,7 @@ export default function Page() {
         </div>
         <div className="dash-actions">
           <button className="btn btn-outline" onClick={load}>Làm mới</button>
-          <Link href="/nhan-vien/don-hang/?new=1" className="btn btn-primary">+ Tạo đơn hàng</Link>
+          {addOrder && <Link href="/nhan-vien/don-hang/?new=1" className="btn btn-primary">+ Tạo đơn hàng</Link>}
         </div>
       </div>
 

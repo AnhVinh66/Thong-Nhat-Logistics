@@ -14,8 +14,8 @@ export const roleLabel = {
 export const roleDesc = {
   staff: 'Toàn quyền, tạo tài khoản và phân quyền',
   sales: 'Chỉ thấy khách hàng mình phụ trách cùng đơn hàng, phiếu Thu của các khách đó; chỉ thêm đơn hàng (không sửa, không xoá); không xoá khách; không sửa / xoá phiếu Thu',
-  accountant: 'Xem tất cả; chỉ thêm khách hàng và đơn hàng; xem Thu; toàn quyền Chi tiền, Giao dịch ngân hàng, Danh sách xe',
-  dispatcher: 'Xem tất cả; chỉ thêm khách hàng và đơn hàng; xem Thu; Chi tiền chỉ của mình; toàn quyền Danh sách xe',
+  accountant: 'Xem tất cả; chỉ thêm khách hàng; chỉ xem đơn hàng (không thêm, không sửa); xem Thu; toàn quyền Chi tiền, Giao dịch ngân hàng, Danh sách xe',
+  dispatcher: 'Xem tất cả; chỉ thêm khách hàng; thêm và sửa đơn hàng (không xoá); xem Thu; Chi tiền chỉ của mình; toàn quyền Danh sách xe',
   driver: 'Chỉ xem chuyến của mình trên điện thoại',
 };
 
@@ -64,8 +64,8 @@ function abilities(role) {
     editCustomer: is('staff', 'sales')(role), // kinh doanh chỉ sửa khách của mình (cơ sở dữ liệu lọc sẵn)
     deleteCustomer: role === 'staff',
     assignCustomer: role === 'staff', // chọn nhân viên kinh doanh phụ trách
-    addOrder: is('staff', 'sales', 'accountant', 'dispatcher')(role),
-    editOrder: role === 'staff',
+    addOrder: is('staff', 'sales', 'dispatcher')(role), // Kế toán chỉ xem đơn
+    editOrder: is('staff', 'dispatcher')(role),
     deleteOrder: role === 'staff',
     addCollection: is('staff', 'sales')(role),
     editCollection: role === 'staff', // sửa / xoá phiếu Thu

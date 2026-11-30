@@ -12,6 +12,7 @@ import DateInput from '../../../components/DateInput';
 import { useRole } from '../../../components/staff/Role';
 import RowActions, { ViewBtn, DeleteBtn } from '../../../components/staff/RowActions';
 import DeliveryDocs, { docFilePaths, removeDocPaths } from '../../../components/staff/DeliveryDocs';
+import { validateOrder, matchesText, saveErrorText, deleteErrorText } from '../../../lib/orderForm';
 
 const blankStop = { customer_id: '', address: '', cargo: '', weight: '', fee: '', toll_fee: '', parking_fee: '' };
 const blank = {
@@ -153,13 +154,13 @@ export default function Page() {
   useEffect(() => {
     if (!wantNew || !customers.length) return;
     setWantNew(false);
-    openEdit(null);
+    if (addOrder) openEdit(null); // vai trò không được thêm đơn (Kế toán) thì không mở form
     window.history.replaceState(null, '', window.location.pathname);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wantNew, customers.length]);
+  }, [wantNew, customers.length, addOrder]);
 
   const shown = useMemo(() => {
-    const s = q.trim().toLowerCase();
+    const s = q.trim();
     // Khách hàng của đơn (đơn nhiều điểm: khách của mọi điểm trả)
     const owners = (r) => (r.order_type === 'multi' ? (r.order_stops || []).map((st) => st.customers?.sales_user_id || null) : [r.customers?.sales_user_id || null]);
     const payOf = (r) => {
@@ -182,7 +183,7 @@ export default function Page() {
     return list.filter((r) => {
       const fields = [orderCode(r.order_no), cusName(r.customers), r.pickup, r.delivery, r.cargo, r.plate, r.driver];
       sortedStops(r).forEach((st) => fields.push(stopCode(r.order_no, st.stop_no), cusName(st.customers), st.address, st.cargo));
-      return fields.some((v) => (v || '').toLowerCase().includes(s));
+      return matchesText(fields, s);
     });
   }, [rows, q, fStatus, fSales, fPay, fFrom, fTo, paid]);
 
@@ -265,20 +266,14 @@ export default function Page() {
     e.preventDefault();
     setFormErr('');
     const multi = editing.order_type === 'multi';
-    if (!editing.pickup.trim()) return setFormErr('Vui lòng nhập điểm lấy hàng.');
+    const invalid = validateOrder(editing);
+    if (invalid) return setFormErr(invalid);
 
     let stops = [];
     let tollSum = 0;
     let parkSum = 0;
     let fee = 0;
     if (multi) {
-      if (!editing.stops.length) return setFormErr('Cần có ít nhất một điểm trả hàng.');
-      for (let i = 0; i < editing.stops.length; i++) {
-        const st = editing.stops[i];
-        if (!st.customer_id || !st.address.trim()) return setFormErr(`Điểm trả #${i + 1}: vui lòng chọn khách hàng và nhập địa chỉ.`);
-        const f = Number(st.fee || 0);
-        if (f < 0 || Number.isNaN(f)) return setFormErr(`Điểm trả #${i + 1}: cước phí phải là số không âm.`);
-      }
       stops = editing.stops.map((st, i) => ({
         position: i,
         customer_id: st.customer_id,
@@ -295,20 +290,20 @@ export default function Page() {
       tollSum = stops.reduce((a, st) => a + (st.toll_fee || 0), 0);
       parkSum = stops.reduce((a, st) => a + (st.parking_fee || 0), 0);
     } else {
-      if (!editing.customer_id) return setFormErr('Vui lòng chọn khách hàng.');
-      if (!editing.delivery.trim()) return setFormErr('Vui lòng nhập điểm đến.');
-      fee = Number(editing.fee || 0);
-      if (fee < 0 || Number.isNaN(fee)) return setFormErr('Cước phí phải là số không âm.');
+      fee = Number(editing.fee);
       tollSum = Number(editing.toll_fee || 0);
       parkSum = Number(editing.parking_fee || 0);
     }
 
-    // Đơn mới: cảnh báo nếu khách đang nợ vượt (hoặc sẽ vượt) hạn mức nợ Admin đặt (supabase/quan-tri.sql)
+    // Đơn mới: cảnh báo nếu khách đang nợ vượt (hoặc sẽ vượt) hạn mức nợ Admin đặt (supabase/quan-tri.sql).
+    // Không kiểm tra được thì vẫn cho tạo đơn, kèm cảnh báo sau khi tạo (REQ-21).
+    let creditWarn = null;
     if (!editing.id) {
       const add = {};
       if (multi) stops.forEach((st) => (add[st.customer_id] = (add[st.customer_id] || 0) + Number(st.fee || 0)));
       else add[editing.customer_id] = fee;
-      const { data: cr } = await supabase.rpc('customer_credit', { p_customers: Object.keys(add) });
+      const { data: cr, error: crErr } = await supabase.rpc('customer_credit', { p_customers: Object.keys(add) });
+      if (crErr) creditWarn = 'Lưu ý: chưa kiểm tra được hạn mức nợ của khách (lỗi kết nối hoặc chưa chạy supabase/quan-tri.sql). Hãy tự kiểm tra công nợ của khách.';
       const over = (cr || []).filter((c) => c.credit_limit != null && Number(c.debt) + add[c.customer_id] > Number(c.credit_limit));
       if (over.length) {
         const text = over.map((c) => {
@@ -337,17 +332,19 @@ export default function Page() {
     };
 
     let failed = false;
+    let failErr = null; // lỗi database đầu tiên, để báo đúng lý do (REQ-25)
+    const fail = (error) => { failed = true; failErr = failErr || error; };
     let doneMsg = null;
     let warnMsg = null;
     if (!editing.id) {
       const ins = await supabase.from('orders').insert(payload).select('id, order_no').single();
-      if (ins.error) failed = true;
+      if (ins.error) fail(ins.error);
       else if (multi) {
         // Database tự cấp số hiệu 1, 2, 3... cho từng điểm trả theo đúng thứ tự gửi lên
         const s = await supabase.from('order_stops').insert(stops.map((st) => ({ ...st, order_id: ins.data.id }))).select('stop_no');
         if (s.error) {
           await supabase.from('orders').delete().eq('id', ins.data.id); // hoàn tác để không để lại đơn dở dang
-          failed = true;
+          fail(s.error);
         } else {
           const codes = (s.data || []).map((x) => x.stop_no).sort((a, b) => a - b).map((n) => stopCode(ins.data.order_no, n));
           doneMsg = `Đã tạo ${orderCode(ins.data.order_no)} gồm ${codes.join(', ')}.`;
@@ -356,17 +353,18 @@ export default function Page() {
         doneMsg = `Đã tạo ${orderCode(ins.data.order_no)}.`;
       }
     } else if (!multi) {
-      const up = await supabase.from('orders').update(payload).eq('id', editing.id);
-      failed = !!up.error;
+      const up = await supabase.from('orders').update(payload).eq('id', editing.id).select('id');
+      if (up.error) fail(up.error);
+      else if (!up.data?.length) fail({ code: '42501' }); // bị chặn quyền: database không báo lỗi nhưng không sửa dòng nào
       if (!failed) doneMsg = `Đã lưu ${orderCode(editing.order_no)}.`;
     } else {
       // Giữ nguyên mã các điểm trả đã có (để không mất ảnh chứng từ gắn với điểm đó):
       // cập nhật điểm cũ, thêm điểm mới, cập nhật đơn, cuối cùng mới xoá các điểm đã bỏ.
       const withIds = stops.map((st, i) => ({ ...st, id: editing.stops[i].id }));
       for (const { id, ...fields } of withIds.filter((x) => x.id)) {
-        const u = await supabase.from('order_stops').update(fields).eq('id', id);
-        if (u.error) {
-          failed = true;
+        const u = await supabase.from('order_stops').update(fields).eq('id', id).select('id');
+        if (u.error || !u.data?.length) {
+          fail(u.error || { code: '42501' });
           break;
         }
       }
@@ -374,12 +372,12 @@ export default function Page() {
       let newCodes = [];
       if (!failed && fresh.length) {
         const s = await supabase.from('order_stops').insert(fresh).select('stop_no');
-        if (s.error) failed = true;
+        if (s.error) fail(s.error);
         else newCodes = (s.data || []).map((x) => x.stop_no).sort((a, b) => a - b).map((n) => stopCode(editing.order_no, n));
       }
       if (!failed) {
-        const up = await supabase.from('orders').update(payload).eq('id', editing.id);
-        failed = !!up.error;
+        const up = await supabase.from('orders').update(payload).eq('id', editing.id).select('id');
+        if (up.error || !up.data?.length) fail(up.error || { code: '42501' });
       }
       if (!failed) doneMsg = `Đã lưu ${orderCode(editing.order_no)}.${newCodes.length ? ` Điểm trả mới: ${newCodes.join(', ')}.` : ''}`;
       if (!failed) {
@@ -398,13 +396,10 @@ export default function Page() {
     }
 
     setBusy(false);
-    if (failed) {
-      return setFormErr(
-        'Không lưu được. Nếu bạn vừa cập nhật tính năng mới, hãy chạy các file SQL mới nhất (multi-stop.sql, stop-codes.sql, order-fees.sql) trên Supabase rồi thử lại.'
-      );
-    }
+    if (failed) return setFormErr(saveErrorText(failErr));
     setEditing(null);
     if (warnMsg) setNotice({ ok: false, text: warnMsg });
+    else if (creditWarn) setNotice({ ok: false, text: `${doneMsg} ${creditWarn}` });
     else if (doneMsg) setNotice({ ok: true, text: doneMsg });
     load();
   }
@@ -415,11 +410,7 @@ export default function Page() {
     const { data, error } = await supabase.from('orders').delete().eq('id', r.id).select('id');
     if (error || !data?.length) {
       load();
-      return window.alert(
-        error?.code === '23503'
-          ? 'Không xoá được: đơn hàng này đã có phiếu Thu. Hãy xoá phiếu Thu liên quan ở mục Thu tiền trước.'
-          : 'Không xoá được đơn hàng. Tài khoản này có thể không có quyền xoá. Vui lòng thử lại.'
-      );
+      return window.alert(deleteErrorText(error));
     }
     await removeDocPaths(paths);
     load();
@@ -707,11 +698,11 @@ export default function Page() {
             </div>
 
             {multi ? (
-              <div className="field"><label htmlFor="o-date">Ngày vận chuyển</label><DateInput id="o-date" value={editing.ship_date || ''} onChange={(v) => setEditing((s) => ({ ...s, ship_date: v }))} /></div>
+              <div className="field"><label htmlFor="o-date">Ngày vận chuyển *</label><DateInput id="o-date" value={editing.ship_date || ''} onChange={(v) => setEditing((s) => ({ ...s, ship_date: v }))} /></div>
             ) : (
               <div className="grid-2">
-                <div className="field"><label htmlFor="o-date">Ngày vận chuyển</label><DateInput id="o-date" value={editing.ship_date || ''} onChange={(v) => setEditing((s) => ({ ...s, ship_date: v }))} /></div>
-                <div className="field"><label htmlFor="o-fee">Cước phí (đồng)</label><MoneyInput id="o-fee" value={editing.fee} onChange={(v) => setEditing((s) => ({ ...s, fee: v }))} placeholder="VD: 3,500,000" /></div>
+                <div className="field"><label htmlFor="o-date">Ngày vận chuyển *</label><DateInput id="o-date" value={editing.ship_date || ''} onChange={(v) => setEditing((s) => ({ ...s, ship_date: v }))} /></div>
+                <div className="field"><label htmlFor="o-fee">Cước phí (đồng) *</label><MoneyInput id="o-fee" value={editing.fee} onChange={(v) => setEditing((s) => ({ ...s, fee: v }))} placeholder="VD: 3,500,000" /></div>
               </div>
             )}
 
@@ -745,7 +736,7 @@ export default function Page() {
                     <div className="grid-3" style={{ gap: 12 }}>
                       <div className="field"><label htmlFor={`s-cargo-${i}`}>Loại hàng</label><input id={`s-cargo-${i}`} value={st.cargo} onChange={setStop(i, 'cargo')} /></div>
                       <div className="field"><label htmlFor={`s-w-${i}`}>Khối lượng</label><input id={`s-w-${i}`} value={st.weight} onChange={setStop(i, 'weight')} placeholder="VD: 2 tấn" /></div>
-                      <div className="field"><label htmlFor={`s-fee-${i}`}>Cước phí (đồng)</label><MoneyInput id={`s-fee-${i}`} value={st.fee} onChange={setStopVal(i, 'fee')} placeholder="VD: 3,500,000" /></div>
+                      <div className="field"><label htmlFor={`s-fee-${i}`}>Cước phí (đồng) *</label><MoneyInput id={`s-fee-${i}`} value={st.fee} onChange={setStopVal(i, 'fee')} placeholder="VD: 3,500,000" /></div>
                     </div>
                     <div className="fee-row">
                       <span className="label-like">Phí phát sinh tại điểm này</span>

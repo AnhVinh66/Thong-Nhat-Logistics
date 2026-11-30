@@ -1667,6 +1667,12 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.orders o where o.id = p_order and o.created_by = auth.uid());
 $$;
 
+-- Admin hoặc Điều phối: được thêm đơn cho mọi khách và sửa đơn (Kế toán chỉ xem đơn). Xem docs/spec/don-hang.md REQ-03, REQ-04
+create or replace function public.can_edit_order() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.my_role() in ('staff', 'dispatcher'), false);
+$$;
+
 -- Quyền với ảnh trong kho theo đường dẫn "<mã phiếu>/<tên file>": ai thấy phiếu nào thì chỉ thấy ảnh của phiếu đó
 create or replace function public.path_uuid(p text) returns uuid
 language sql immutable set search_path = public as $$
@@ -1754,21 +1760,21 @@ create policy "rbac select" on public.orders for select to authenticated
   using (public.sees_all() or (public.is_sales() and (created_by = auth.uid() or public.sales_sees_order(id))));
 create policy "rbac insert" on public.orders for insert to authenticated
   with check (
-    public.is_staff() or public.my_role() in ('accountant', 'dispatcher')
+    public.can_edit_order()
     or (public.is_sales() and (customer_id is null or public.sales_owns_customer(customer_id)))
   );
-create policy "rbac update" on public.orders for update to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy "rbac update" on public.orders for update to authenticated using (public.can_edit_order()) with check (public.can_edit_order());
 create policy "rbac delete" on public.orders for delete to authenticated using (public.is_staff());
 
 create policy "rbac select" on public.order_stops for select to authenticated
   using (public.sees_all() or (public.is_sales() and (public.sales_owns_customer(customer_id) or public.sales_sees_order(order_id))));
 create policy "rbac insert" on public.order_stops for insert to authenticated
   with check (
-    public.is_staff() or public.my_role() in ('accountant', 'dispatcher')
+    public.can_edit_order()
     or (public.is_sales() and public.sales_owns_customer(customer_id) and public.sales_created_order(order_id))
   );
-create policy "rbac update" on public.order_stops for update to authenticated using (public.is_staff()) with check (public.is_staff());
-create policy "rbac delete" on public.order_stops for delete to authenticated using (public.is_staff());
+create policy "rbac update" on public.order_stops for update to authenticated using (public.can_edit_order()) with check (public.can_edit_order());
+create policy "rbac delete" on public.order_stops for delete to authenticated using (public.can_edit_order());
 
 -- Ảnh chứng từ giao hàng: ai thấy đơn thì xem / tải / xoá được ảnh của đơn đó
 create policy "rbac all" on public.delivery_photos for all to authenticated
