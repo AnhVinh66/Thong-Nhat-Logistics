@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  supabase, vnd, orderCode, stopCode, customerCode, collectionCode, commas, displayLogin, BILLS_BUCKET,
+  supabase, vnd, customerCode, collectionCode, commas, displayLogin, BILLS_BUCKET,
 } from '../../lib/supabase';
+import { buildItems, customerLines, preselect } from '../../lib/collectionLines';
 import Modal from './Modal';
 import DropZone from './DropZone';
 import DateInput from '../DateInput';
@@ -55,50 +56,28 @@ export default function CollectionForm({ onClose, onSaved, edit = null }) {
   const loadOrders = useCallback(
     async (cid) => {
       setLoadingOrders(true);
-      const cols = 'id, order_no, order_type, pickup, delivery, ship_date, fee, order_stops(customer_id, address, fee, stop_no)';
+      const cols = 'id, order_no, order_type, customer_id, pickup, delivery, ship_date, fee, order_stops(id, customer_id, address, fee, stop_no)';
       const [a, b, it] = await Promise.all([
         supabase.from('orders').select(cols).eq('customer_id', cid),
         supabase.from('order_stops').select('order_id').eq('customer_id', cid),
-        supabase.from('collection_items').select('order_id, amount, collection_id, collections!inner(customer_id)').eq('collections.customer_id', cid),
+        supabase.from('collection_items').select('order_id, stop_id, amount, collection_id, collections!inner(customer_id)').eq('collections.customer_id', cid),
       ]);
+      if (it.error) {
+        setErr(it.error.code === '42703' ? 'Chưa bật thu theo đơn con. Hãy chạy supabase/thu-theo-don-con.sql trên Supabase.' : 'Không tải được tiền đã thu của khách.');
+        setOrders([]);
+        setLoadingOrders(false);
+        return;
+      }
       const multiIds = [...new Set((b.data || []).map((x) => x.order_id))];
       let multi = [];
       if (multiIds.length) multi = (await supabase.from('orders').select(cols).in('id', multiIds)).data || [];
-      // "Đã thu" không tính phần của chính phiếu đang sửa
-      const paidBy = {};
-      (it.data || []).forEach((x) => {
-        if (editId && x.collection_id === editId) return;
-        paidBy[x.order_id] = (paidBy[x.order_id] || 0) + Number(x.amount);
-      });
 
-      const rows = [...(a.data || []).filter((o) => o.order_type !== 'multi'), ...multi].map((o) => {
-        const mine = (o.order_stops || []).filter((s) => s.customer_id === cid);
-        const isMulti = o.order_type === 'multi';
-        const fee = isMulti ? mine.reduce((s, x) => s + Number(x.fee), 0) : Number(o.fee);
-        const paid = paidBy[o.id] || 0;
-        return {
-          id: o.id,
-          order_no: o.order_no,
-          ship_date: o.ship_date,
-          code: isMulti && mine.length
-            ? [...mine].sort((a, b) => a.stop_no - b.stop_no).map((s) => stopCode(o.order_no, s.stop_no)).join(', ')
-            : orderCode(o.order_no),
-          route: isMulti ? `${o.pickup} → ${mine.map((s) => s.address).join('; ')}` : `${o.pickup} → ${o.delivery}`,
-          fee,
-          paid,
-          remaining: Math.max(0, fee - paid),
-        };
-      });
+      // Mỗi đơn con một dòng; "Đã thu" không tính phần của chính phiếu đang sửa (docs/spec/thu-tien.md R3)
+      const rows = customerLines([...(a.data || []).filter((o) => o.order_type !== 'multi'), ...multi], cid, it.data, editId);
       rows.sort((x, y) => (y.remaining > 0) - (x.remaining > 0) || (x.ship_date || '9').localeCompare(y.ship_date || '9') || x.order_no - y.order_no);
       setOrders(rows);
-      // Sửa phiếu: chọn sẵn các đơn đã thu trong phiếu này (nếu vẫn là khách cũ)
-      if (edit && cid === edit.customer_id) {
-        const pre = {};
-        (edit.collection_items || []).forEach((i) => {
-          if (rows.some((r) => r.id === i.order_id)) pre[i.order_id] = String(i.amount);
-        });
-        setSel(pre);
-      }
+      // Sửa phiếu: chọn sẵn các đơn con / đơn đã thu trong phiếu này (nếu vẫn là khách cũ)
+      if (edit && cid === edit.customer_id) setSel(preselect(rows, edit.collection_items));
       setLoadingOrders(false);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -161,8 +140,8 @@ export default function CollectionForm({ onClose, onSaved, edit = null }) {
   function toggle(o, on) {
     setSel((s) => {
       const n = { ...s };
-      if (on) n[o.id] = '';
-      else delete n[o.id];
+      if (on) n[o.key] = '';
+      else delete n[o.key];
       return n;
     });
   }
@@ -190,14 +169,10 @@ export default function CollectionForm({ onClose, onSaved, edit = null }) {
       return setErr('Vui lòng gắn ít nhất 1 ảnh bill thu tiền trước khi tạo đề xuất Thu.');
     }
 
-    const items = [];
-    for (const o of orders) {
-      if (sel[o.id] === undefined) continue;
-      const a = Number(sel[o.id] || 0);
-      if (!(a > 0)) return setErr(`Đơn ${o.code}: vui lòng nhập số tiền thu.`);
-      if (a > o.remaining) return setErr(`Đơn ${o.code}: số tiền thu vượt quá số còn thiếu (${vnd(o.remaining)}).`);
-      items.push({ order_id: o.id, amount: a });
-    }
+    // Khoản Thu theo từng dòng đã chọn: đơn nhiều điểm gửi kèm đơn con (stop_id)
+    const built = buildItems(orders, sel);
+    if (built.error) return setErr(built.error);
+    const { items } = built;
     // Tổng tiền gắn cho các đơn phải đúng bằng số tiền thu thực tế (không thừa, không thiếu)
     if (!items.length) return setErr('Vui lòng chọn đơn hàng và nhập số tiền thu cho từng đơn. Tổng tiền các đơn phải bằng số tiền thu.');
     if (allocated !== amt) {
@@ -385,10 +360,10 @@ export default function CollectionForm({ onClose, onSaved, edit = null }) {
                 </thead>
                 <tbody>
                   {orders.map((o) => {
-                    const on = sel[o.id] !== undefined;
+                    const on = sel[o.key] !== undefined;
                     const done = o.remaining === 0;
                     return (
-                      <tr key={o.id} className={`${on ? 'on' : ''} ${done ? 'done' : ''}`}>
+                      <tr key={o.key} className={`${on ? 'on' : ''} ${done ? 'done' : ''}`}>
                         <td>
                           <input type="checkbox" checked={on} disabled={done} onChange={(e) => toggle(o, e.target.checked)} aria-label={`Chọn đơn ${o.code}`} />
                         </td>
@@ -400,13 +375,13 @@ export default function CollectionForm({ onClose, onSaved, edit = null }) {
                         <td className="num">
                           <div className="pay-cell">
                             <MoneyInput
-                              value={on ? sel[o.id] : ''}
-                              onChange={(v) => setSel((s) => ({ ...s, [o.id]: v }))}
+                              value={on ? sel[o.key] : ''}
+                              onChange={(v) => setSel((s) => ({ ...s, [o.key]: v }))}
                               disabled={!on}
                               placeholder={done ? '' : commas(o.remaining)}
                               aria-label={`Số tiền thu cho đơn ${o.code}`}
                             />
-                            <button type="button" className="fill-btn" disabled={!on} onClick={() => setSel((s) => ({ ...s, [o.id]: String(o.remaining) }))} title="Điền đủ số còn thiếu">Đủ</button>
+                            <button type="button" className="fill-btn" disabled={!on} onClick={() => setSel((s) => ({ ...s, [o.key]: String(o.remaining) }))} title="Điền đủ số còn thiếu">Đủ</button>
                           </div>
                         </td>
                       </tr>

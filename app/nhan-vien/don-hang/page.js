@@ -13,6 +13,7 @@ import { useRole } from '../../../components/staff/Role';
 import RowActions, { ViewBtn, DeleteBtn } from '../../../components/staff/RowActions';
 import DeliveryDocs, { docFilePaths, removeDocPaths } from '../../../components/staff/DeliveryDocs';
 import { validateOrder, matchesText, saveErrorText, deleteErrorText } from '../../../lib/orderForm';
+import { sumPaid } from '../../../lib/collectionLines';
 
 const blankStop = { customer_id: '', address: '', cargo: '', weight: '', fee: '', toll_fee: '', parking_fee: '' };
 const blank = {
@@ -79,7 +80,7 @@ export default function Page() {
   const [notice, setNotice] = useState(null);
   const [photoCounts, setPhotoCounts] = useState({}); // "orderId|stopId" -> số ảnh
   const [docsFor, setDocsFor] = useState(null); // { orderId, stopId, title }
-  const [paid, setPaid] = useState({ byOrder: {}, byCustomer: {} }); // tiền đã thu theo đơn / theo (đơn|khách)
+  const [paid, setPaid] = useState({ byOrder: {}, byStop: {} }); // tiền đã thu theo đơn / theo đơn con (docs/spec/thu-tien.md)
 
   const loadCounts = useCallback(async () => {
     const { data, error } = await supabase.from('delivery_photos').select('order_id, stop_id');
@@ -93,16 +94,10 @@ export default function Page() {
   }, []);
 
   const loadPaid = useCallback(async () => {
-    const { data, error } = await supabase.from('collection_items').select('order_id, amount, collections(customer_id)');
+    const { data, error } = await supabase.from('collection_items').select('order_id, stop_id, amount');
     if (error) return;
-    const byOrder = {};
-    const byCustomer = {};
-    data.forEach((i) => {
-      byOrder[i.order_id] = (byOrder[i.order_id] || 0) + Number(i.amount);
-      const k = `${i.order_id}|${i.collections?.customer_id}`;
-      byCustomer[k] = (byCustomer[k] || 0) + Number(i.amount);
-    });
-    setPaid({ byOrder, byCustomer });
+    const { byOrder, byStop } = sumPaid(data);
+    setPaid({ byOrder, byStop });
   }, []);
 
   const load = useCallback(async () => {
@@ -198,6 +193,11 @@ export default function Page() {
   const addStop = () => setEditing((s) => ({ ...s, stops: [...s.stops, { ...blankStop }] }));
   const removeStop = (i) => {
     const st = editing.stops[i];
+    // Đơn con đã có tiền Thu thì không bỏ được (docs/spec/thu-tien.md R9)
+    const got = st.id ? Number(paid.byStop[st.id] || 0) : 0;
+    if (got > 0) {
+      return window.alert(`${stopCode(editing.order_no, st.stop_no)} đã có phiếu Thu ${vnd(got)}. Hãy sửa hoặc xoá phiếu Thu ở mục Thu tiền trước khi bỏ điểm trả này.`);
+    }
     const n = st.id ? photoCounts[`${editing.id}|${st.id}`] || 0 : 0;
     if (n && !window.confirm(`Điểm trả #${i + 1} đã có ${n} ảnh chứng từ. Khi lưu đơn, các ảnh này sẽ bị xoá. Tiếp tục?`)) return;
     setEditing((s) => ({ ...s, stops: s.stops.filter((_, j) => j !== i) }));
@@ -232,6 +232,7 @@ export default function Page() {
       id: st.id,
       stop_no: st.stop_no,
       customer_id: st.customer_id,
+      origCustomer: st.customer_id,
       address: st.address,
       cargo: st.cargo || '',
       weight: st.weight || '',
@@ -245,6 +246,7 @@ export default function Page() {
       order_no: r.order_no,
       order_type: r.order_type || 'single',
       customer_id: r.customer_id || '',
+      origCustomer: r.customer_id || '',
       pickup: r.pickup || '',
       delivery: r.delivery || '',
       cargo: r.cargo || '',
@@ -268,6 +270,20 @@ export default function Page() {
     const multi = editing.order_type === 'multi';
     const invalid = validateOrder(editing);
     if (invalid) return setFormErr(invalid);
+    // Đơn / đơn con đã có tiền Thu: không đổi khách, không hạ cước dưới số đã thu (docs/spec/thu-tien.md R10)
+    if (editing.id) {
+      const guard = (code, got, oldCus, newCus, fee) => {
+        if (!got) return null;
+        if (oldCus !== newCus) return `${code} đã có phiếu Thu ${vnd(got)}: không đổi được khách hàng. Hãy sửa phiếu Thu trước.`;
+        if (Number(fee) < got) return `${code}: cước không được thấp hơn số đã thu (${vnd(got)}).`;
+        return null;
+      };
+      const msgs = multi
+        ? editing.stops.filter((st) => st.id).map((st) => guard(stopCode(editing.order_no, st.stop_no), Number(paid.byStop[st.id] || 0), st.origCustomer, st.customer_id, st.fee))
+        : [guard(orderCode(editing.order_no), Number(paid.byOrder[editing.id] || 0), editing.origCustomer, editing.customer_id, editing.fee)];
+      const bad = msgs.find(Boolean);
+      if (bad) return setFormErr(bad);
+    }
 
     let stops = [];
     let tollSum = 0;
@@ -387,7 +403,9 @@ export default function Page() {
           const paths = await docFilePaths({ stopIds: removed });
           const d = await supabase.from('order_stops').delete().in('id', removed).select('id');
           if (d.error || (d.data || []).length < removed.length) {
-            warnMsg = `Đã lưu ${orderCode(editing.order_no)}, nhưng chưa xoá được điểm trả đã bỏ. Vui lòng mở lại đơn và kiểm tra.`;
+            warnMsg = d.error?.code === '23503'
+              ? `Đã lưu ${orderCode(editing.order_no)}, nhưng điểm trả đã bỏ đã có phiếu Thu nên chưa xoá được. Hãy sửa phiếu Thu trước.`
+              : `Đã lưu ${orderCode(editing.order_no)}, nhưng chưa xoá được điểm trả đã bỏ. Vui lòng mở lại đơn và kiểm tra.`;
           } else {
             await removeDocPaths(paths);
           }
@@ -582,7 +600,7 @@ export default function Page() {
                       <td className="num">
                         {vnd(st.fee)}
                         <Extras toll={st.toll_fee} park={st.parking_fee} />
-                        {stops.filter((x) => x.customer_id === st.customer_id).length === 1 && <PaidInfo fee={st.fee} paid={paid.byCustomer[`${r.id}|${st.customer_id}`]} />}
+                        <PaidInfo fee={st.fee} paid={paid.byStop[st.id]} />
                       </td>
                       <td className="actions"><div className="act-grid">
                         <button

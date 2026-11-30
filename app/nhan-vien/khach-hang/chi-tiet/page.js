@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRole } from '../../../../components/staff/Role';
 import {
-  supabase, vnd, orderCode, stopCode, customerCode, collectionCode, customerTypes, methodLabel, fmtDate,
+  supabase, vnd, customerCode, collectionCode, customerTypes, methodLabel, fmtDate,
 } from '../../../../lib/supabase';
 import DateInput from '../../../../components/DateInput';
+import { customerLines } from '../../../../lib/collectionLines';
 
 const dmy = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 
@@ -38,16 +39,21 @@ export default function Page() {
     if (!id) return;
     (async () => {
       setLoading(true);
-      const cols = 'id, order_no, order_type, pickup, delivery, ship_date, fee, order_stops(customer_id, address, fee, stop_no)';
+      const cols = 'id, order_no, order_type, customer_id, pickup, delivery, ship_date, fee, order_stops(id, customer_id, address, fee, stop_no)';
       const [c, a, b, it, col] = await Promise.all([
         supabase.from('customers').select('*').eq('id', id).maybeSingle(),
         supabase.from('orders').select(cols).eq('customer_id', id),
         supabase.from('order_stops').select('order_id').eq('customer_id', id),
-        supabase.from('collection_items').select('order_id, amount, collection_id, collections!inner(customer_id)').eq('collections.customer_id', id),
+        supabase.from('collection_items').select('order_id, stop_id, amount, collection_id, collections!inner(customer_id)').eq('collections.customer_id', id),
         supabase.from('collections').select('id, collection_no, collected_on, amount, method, content').eq('customer_id', id).order('collected_on', { ascending: false }),
       ]);
       if (c.error || !c.data) {
         setErr(c.error ? 'Không tải được dữ liệu khách hàng.' : 'Không tìm thấy khách hàng này.');
+        setLoading(false);
+        return;
+      }
+      if (it.error) {
+        setErr(it.error.code === '42703' ? 'Chưa bật thu theo đơn con. Hãy chạy supabase/thu-theo-don-con.sql trên Supabase.' : 'Không tải được tiền đã thu của khách.');
         setLoading(false);
         return;
       }
@@ -57,33 +63,15 @@ export default function Page() {
       let multi = [];
       if (multiIds.length) multi = (await supabase.from('orders').select(cols).in('id', multiIds)).data || [];
 
-      // Tiền khách đã thanh toán cho từng đơn (theo các phiếu Thu có gán đơn)
-      const paidBy = {};
+      // Tiền khách đã thanh toán theo từng phiếu Thu (để tính phần chưa gán đơn)
       const allocByCollection = {};
       (it.data || []).forEach((x) => {
-        paidBy[x.order_id] = (paidBy[x.order_id] || 0) + Number(x.amount);
         allocByCollection[x.collection_id] = (allocByCollection[x.collection_id] || 0) + Number(x.amount);
       });
 
-      const rows = [...(a.data || []).filter((o) => o.order_type !== 'multi'), ...multi].map((o) => {
-        const isMulti = o.order_type === 'multi';
-        const mine = (o.order_stops || []).filter((s) => s.customer_id === id).sort((x, y) => x.stop_no - y.stop_no);
-        const fee = isMulti ? mine.reduce((s, x) => s + Number(x.fee), 0) : Number(o.fee);
-        const paid = paidBy[o.id] || 0;
-        return {
-          id: o.id,
-          order_no: o.order_no,
-          code: isMulti && mine.length ? mine.map((s) => stopCode(o.order_no, s.stop_no)).join(', ') : orderCode(o.order_no),
-          parent: orderCode(o.order_no),
-          multi: isMulti,
-          ship_date: o.ship_date,
-          route: isMulti ? `${o.pickup} → ${mine.map((s) => s.address).join('; ')}` : `${o.pickup} → ${o.delivery}`,
-          fee,
-          paid,
-          debt: fee - paid,
-        };
-      });
-      rows.sort((x, y) => (y.ship_date || '').localeCompare(x.ship_date || '') || y.order_no - x.order_no);
+      // Mỗi đơn con một dòng, đã thu tính riêng theo đơn con (docs/spec/thu-tien.md R8)
+      const rows = customerLines([...(a.data || []).filter((o) => o.order_type !== 'multi'), ...multi], id, it.data);
+      rows.sort((x, y) => (y.ship_date || '').localeCompare(x.ship_date || '') || y.order_no - x.order_no || x.code.localeCompare(y.code));
       setOrders(rows);
       setPayments((col.data || []).map((p) => ({ ...p, allocated: allocByCollection[p.id] || 0 })));
       setErr('');
@@ -170,7 +158,7 @@ export default function Page() {
             {shown.map((o) => {
               const st = PAY[payState(o.fee, o.paid)];
               return (
-                <tr key={o.id}>
+                <tr key={o.key}>
                   <td>
                     <Link href={`/nhan-vien/don-hang/?q=${o.parent}`} className="code">{o.code}</Link>
                     {o.multi && <div className="muted small">thuộc {o.parent} (đơn nhiều điểm)</div>}

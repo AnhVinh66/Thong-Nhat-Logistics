@@ -24,7 +24,7 @@
 | REQ-05 | Bảng đơn hàng | Mỗi đơn một dòng: mã `DH0001`, khách + SĐT, tuyến (lấy → trả), hàng + khối lượng, xe + biển số + tài xế, ngày vận chuyển (dd/mm/yyyy), trạng thái, cước. Đơn mới nhất ở trên cùng. | ✓ |
 | REQ-06 | Đơn nhiều điểm | Dòng đơn cha có nhãn "Nhiều điểm" và số điểm trả. Bên dưới là từng điểm trả (đơn con) với mã `DH0001-1`, `DH0001-2`…, khách, địa chỉ, hàng, trạng thái, cước riêng. | ✓ |
 | REQ-07 | Phí phát sinh | Dưới cước hiện "Cầu đường …" và "Bến bãi …" nếu có (> 0). | ✓ |
-| REQ-08 | Đã thu / còn nợ | Đơn đã có phiếu Thu: hiện "Đã thu …" và "Còn …" hoặc "Đã thu đủ". **Mỗi điểm trả (đơn con) tính riêng**, kể cả khi cùng một khách có nhiều điểm trong đơn: đã thu của điểm nào chỉ tính từ các khoản Thu gắn với đúng điểm đó. *(Chốt theo Q4.)* | ✗ *Khoản Thu hiện chỉ gắn với cả đơn, chưa gắn được với từng điểm trả, nên khách có từ 2 điểm trong một đơn không hiện được đã thu. Cần đổi database và mục Thu tiền: việc T4.* |
+| REQ-08 | Đã thu / còn nợ | Đơn đã có phiếu Thu: hiện "Đã thu …" và "Còn …" hoặc "Đã thu đủ". **Mỗi điểm trả (đơn con) tính riêng**, kể cả khi cùng một khách có nhiều điểm trong đơn: đã thu của điểm nào chỉ tính từ các khoản Thu gắn với đúng điểm đó. *(Chốt theo Q4. Chi tiết ở `docs/spec/thu-tien.md`.)* | ✓ |
 | REQ-09 | Dòng tổng | Cuối bảng: số đơn đang hiện và tổng cước của các đơn đó (theo bộ lọc). | ✓ |
 | REQ-10 | Tìm kiếm | Ô tìm theo mã đơn, mã đơn con, tên khách, điểm lấy, điểm trả, loại hàng, biển số, tài xế. Không phân biệt hoa thường, **không phân biệt dấu**: gõ "ha noi" ra "Hà Nội", gõ "dong" ra "Đông". *(Chốt theo Q5.)* | ✓ |
 | REQ-11 | Bộ lọc | Lọc theo: trạng thái (Chưa hoàn thành / Hoàn thành); nhân viên kinh doanh phụ trách khách (hoặc "chưa giao cho ai"); tình trạng thu (Đã thu đủ / Thu một phần / Chưa thu / Còn nợ); khoảng ngày vận chuyển (từ – đến). Có nút "Xoá bộ lọc" và dòng "Đang lọc: x / y đơn". | ✓ |
@@ -44,7 +44,7 @@
 | REQ-20 | Xe và tài xế | Xe chọn từ Danh sách xe (hiện biển số, tải trọng, CBM); lưu kèm chữ "Xe x tấn". Tài xế chọn từ tài khoản vai trò Lái xe cộng danh sách mặc định trong `lib/site.js`. Đơn cũ có xe / tài xế không còn trong danh sách vẫn giữ và hiện được. | ✓ |
 | REQ-21 | Cảnh báo hạn mức nợ | Khi **tạo** đơn: nếu nợ hiện tại của khách + cước đơn này vượt hạn mức nợ Admin đặt, hiện cảnh báo (nợ hiện tại, nợ quá 60 ngày, nợ sau khi thêm, hạn mức) và hỏi "Vẫn tạo đơn hàng?". Đơn nhiều điểm: cộng cước theo từng khách. **Không kiểm tra được hạn mức** (lỗi mạng, thiếu `quan-tri.sql`): vẫn tạo đơn, sau khi tạo hiện cảnh báo đỏ "chưa kiểm tra được hạn mức nợ". *(Chốt theo Q6.)* | ✓ |
 | REQ-22 | Mã đơn | Database tự cấp số đơn tăng dần (`DH0001`) và số điểm trả theo đúng thứ tự nhập (`DH0001-1`, `-2`…). Sau khi lưu, báo "Đã tạo DH0012 gồm DH0012-1, DH0012-2." | ✓ |
-| REQ-23 | Sửa đơn nhiều điểm giữ mã cũ | Khi sửa: điểm trả cũ giữ nguyên mã và ảnh chứng từ; điểm mới được cấp mã mới; điểm bị bỏ thì xoá cả ảnh của nó. Bỏ điểm đã có ảnh: hỏi xác nhận trước. Không xoá được điểm đã bỏ: báo cảnh báo đỏ. | ✓ |
+| REQ-23 | Sửa đơn nhiều điểm giữ mã cũ | Khi sửa: điểm trả cũ giữ nguyên mã và ảnh chứng từ; điểm mới được cấp mã mới; điểm bị bỏ thì xoá cả ảnh của nó. Bỏ điểm đã có ảnh: hỏi xác nhận trước. Điểm đã có tiền Thu: không cho bỏ, không cho đổi khách, không hạ cước dưới số đã thu (`thu-tien.md` R9, R10). Không xoá được điểm đã bỏ: báo cảnh báo đỏ. | ✓ |
 | REQ-24 | Không để đơn dở dang | Tạo đơn nhiều điểm mà lưu điểm trả lỗi: tự xoá đơn cha vừa tạo, báo lỗi. | ✓ |
 | REQ-25 | Báo lỗi khi lưu | Lưu lỗi: hiện lỗi trong form và không đóng form. Thông báo phải nói đúng lý do: tháng đã khoá sổ (hiện đúng câu từ database), không có quyền, hoặc thiếu file SQL (chỉ khi lỗi là thiếu bảng / cột). | ✓ |
 
@@ -73,7 +73,7 @@
 | T1 | Lưu đơn lỗi luôn báo "hãy chạy file SQL" | REQ-25 | ✓ Đã sửa |
 | T2 | Xoá đơn tháng đã khoá báo sai lý do | REQ-29 | ✓ Đã sửa |
 | T3 | Kiểm tra hạn mức nợ lỗi thì bỏ qua im lặng | REQ-21 | ✓ Đã sửa |
-| T4 | Thu tiền theo từng điểm trả | REQ-08 | ✗ Chưa làm. Cần thêm cột `stop_id` vào khoản Thu (`collection_items`), cho form Thu gắn tiền vào từng điểm trả, và sửa các chỗ tính công nợ (Thu tiền, Khách hàng, hạn mức nợ, đối soát ngân hàng). Làm riêng, có spec riêng cho mục Thu tiền. |
+| T4 | Thu tiền theo từng điểm trả | REQ-08 | ✓ Đã làm, spec ở `docs/spec/thu-tien.md` |
 
 ## 7. Quyết định của chủ dự án (30/11/2026)
 

@@ -13,7 +13,7 @@ node scripts/gen-dark-css.mjs   # chạy lại mỗi khi sửa màu trong app/gl
 npm test        # chạy test (Vitest) trong tests/
 ```
 
-Test chỉ bao phần tính toán thuần trong `lib/` (không gọi Supabase): `driver.js` (thưởng lái xe), `bank.js` (đọc sao kê, khớp khách), `period.js` (kỳ báo cáo), `vehicleDue.js` (hạn giấy tờ, bảo dưỡng), `fuelCheck.js` (đối chiếu dầu), `orderForm.js` (kiểm tra form đơn hàng, tìm không dấu, câu báo lỗi lưu / xoá đơn). Mỗi file một `tests/<ten>.test.js`.
+Test chỉ bao phần tính toán thuần trong `lib/` (không gọi Supabase): `driver.js` (thưởng lái xe), `bank.js` (đọc sao kê, khớp khách), `period.js` (kỳ báo cáo), `vehicleDue.js` (hạn giấy tờ, bảo dưỡng), `fuelCheck.js` (đối chiếu dầu), `orderForm.js` (kiểm tra form đơn hàng, tìm không dấu, câu báo lỗi lưu / xoá đơn), `collectionLines.js` (dòng gắn Thu theo đơn con, cộng đã thu). Mỗi file một `tests/<ten>.test.js`.
 - Sửa một hàm trong `lib/` đã có test: chạy `npm test`, và thêm hoặc sửa test nếu đổi cách tính.
 - Thêm hàm tính tiền, tính ngày, tính số lượng mới: viết hàm thuần trong `lib/` và thêm test cho nó.
 - Giao diện không có test tự động: kiểm tra bằng `npm run build` và mở trang trong trình duyệt.
@@ -29,7 +29,7 @@ Test chỉ bao phần tính toán thuần trong `lib/` (không gọi Supabase): 
 
 Áp dụng cho tính năng mới hoặc thay đổi lớn (từ khoảng 2 file trở lên, hoặc có đổi database). Sửa nhỏ như đổi chữ, đổi màu, sửa một lỗi rõ ràng thì làm luôn, không cần các bước này.
 
-0. **Spec có sẵn:** `docs/spec/<muc>.md` (hiện có: `don-hang.md`) ghi các REQ đã chốt của từng mục. Sửa mục nào có spec thì đọc spec trước, và cập nhật spec sau khi sửa.
+0. **Spec có sẵn:** `docs/spec/<muc>.md` (hiện có: `don-hang.md`, `thu-tien.md`) ghi các REQ đã chốt của từng mục. Sửa mục nào có spec thì đọc spec trước, và cập nhật spec sau khi sửa.
 1. **Trước khi code:** liệt kê lại yêu cầu thành danh sách `REQ-01`, `REQ-02`…, mỗi dòng kèm điều kiện để coi là "xong". Chỗ nào chưa rõ thì hỏi, không tự đoán. Chờ chủ dự án duyệt danh sách rồi mới code.
 2. **Làm từng mục một.** Không gộp nhiều mục CMS vào một lần sửa. Xong và được kiểm tra mục này rồi mới sang mục khác.
 3. **Sau khi code:** lập bảng đối chiếu `REQ | Trạng thái (✓ / ✗ / một phần) | File xử lý | Ghi chú`, rồi liệt kê riêng mọi phần chưa làm hoặc làm thiếu. Không bỏ qua phần nào.

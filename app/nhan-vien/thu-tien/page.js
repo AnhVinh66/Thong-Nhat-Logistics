@@ -49,13 +49,19 @@ function reconOf(r, cands, banks) {
 
 const reconMark = { ok: '✓', bad: '✕', na: '–' };
 
-// Mã hiển thị của một dòng phân bổ: đơn 1 điểm = DH0004; đơn nhiều điểm = mã con của các điểm trả thuộc khách (DH0004-1, DH0004-3)
+// Đơn con mà khoản Thu gắn vào (đơn nhiều điểm), hoặc null (đơn 1 điểm)
+const itemStop = (i) => (i.stop_id ? (i.orders?.order_stops || []).find((s) => s.id === i.stop_id) || null : null);
+
+// Mã hiển thị của một dòng phân bổ: đơn 1 điểm = DH0004; đơn nhiều điểm = đúng mã đơn con đã gắn (DH0004-3).
+// Khoản Thu cũ chưa gắn đơn con (chưa chạy thu-theo-don-con.sql): mã con của các điểm trả thuộc khách.
 const itemCode = (i, customerId) => {
   const o = i.orders;
   if (!o) return '';
+  const s = itemStop(i);
+  if (s) return stopCode(o.order_no, s.stop_no);
   if (o.order_type === 'multi') {
-    const mine = (o.order_stops || []).filter((s) => s.customer_id === customerId).sort((a, b) => a.stop_no - b.stop_no);
-    if (mine.length) return mine.map((s) => stopCode(o.order_no, s.stop_no)).join(', ');
+    const mine = (o.order_stops || []).filter((x) => x.customer_id === customerId).sort((a, b) => a.stop_no - b.stop_no);
+    if (mine.length) return mine.map((x) => stopCode(o.order_no, x.stop_no)).join(', ');
   }
   return orderCode(o.order_no);
 };
@@ -127,8 +133,12 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
     ? `THU_${(row.collected_on || '').replaceAll('-', '')}_${(row.bank_accounts.account_number || '').replace(/\D/g, '')}_${Number(row.amount)}`
     : `THU_${(row.collected_on || '').replaceAll('-', '')}_TIEN_MAT_${Number(row.amount)}`;
   const state = recon?.state || 'na';
-  const orderDesc = (o) => {
+  const stopDesc = (s) => [s.cargo, s.weight, s.address].filter(Boolean).join(' - ');
+  const orderDesc = (i) => {
+    const o = i.orders;
     if (!o) return '';
+    const st = itemStop(i);
+    if (st) return stopDesc(st) || 'Đơn con';
     if (o.order_type === 'multi') {
       const mine = (o.order_stops || []).filter((s) => s.customer_id === row.customer_id);
       return mine.map((s) => [s.cargo, s.weight, s.address].filter(Boolean).join(' - ')).join('; ') || 'Đơn nhiều điểm';
@@ -211,7 +221,7 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
               <tr key={i.id || i.order_id}>
                 <td>Thu đơn hàng</td>
                 <td><strong>{itemCode(i, row.customer_id)}</strong></td>
-                <td>{orderDesc(i.orders)}</td>
+                <td>{orderDesc(i)}</td>
                 <td className="num">{commas(i.amount)}</td>
               </tr>
             ))}
@@ -260,7 +270,7 @@ export default function Page() {
     setLoading(true);
     const { data, error } = await supabase
       .from('collections')
-      .select('*, customers(customer_no, name), bank_accounts(bank_name, account_number), bank_transactions(txn_time, has_time, amount, description), collection_items(id, order_id, amount, orders(order_no, order_type, cargo, weight, delivery, order_stops(customer_id, stop_no, cargo, weight, address))), collection_photos(id)')
+      .select('*, customers(customer_no, name), bank_accounts(bank_name, account_number), bank_transactions(txn_time, has_time, amount, description), collection_items(id, order_id, stop_id, amount, orders(order_no, order_type, cargo, weight, delivery, order_stops(id, customer_id, stop_no, cargo, weight, address))), collection_photos(id)')
       .order('collected_on', { ascending: false })
       .order('collection_no', { ascending: false });
     if (error) setErr('Không tải được danh sách Thu. Hãy chạy supabase/collections.sql trên Supabase.');
