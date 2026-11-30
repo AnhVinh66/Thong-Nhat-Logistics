@@ -150,7 +150,7 @@ export default function Home() {
               <h2>Cần vận chuyển hàng hôm nay?</h2>
               <p>Gọi hotline hoặc gửi yêu cầu, điều phối viên báo giá trọn gói cho chuyến của bạn.</p>
             </div>
-            <div className="hero-cta" style={{ marginTop: 0 }}>
+            <div className="hero-cta mt0">
               <Link href="/bao-gia/" className="btn btn-primary btn-lg">Nhận báo giá</Link>
               <a href={`tel:${site.hotline}`} className="btn btn-ghost btn-lg">{site.hotlineDisplay}</a>
             </div>

@@ -112,12 +112,12 @@ export default function Page() {
 
   return (
     <>
-      <h1 style={{ fontSize: '1.8rem' }}>Tài khoản</h1>
+      <h1 className="fs-18">Tài khoản</h1>
 
       <div className="card" style={{ marginBottom: 24 }}>
         <h2 style={{ fontSize: '1.15rem' }}>Tạo tài khoản mới</h2>
         <form className="form" onSubmit={create} noValidate>
-          <div className="grid-4" style={{ gap: 12 }}>
+          <div className="grid-4 gap12">
             <div className="field">
               <label htmlFor="n-name">Họ tên *</label>
               <input id="n-name" value={form.name} onChange={set('name')} placeholder="VD: Nguyễn Thế Trang" autoComplete="off" />
@@ -128,7 +128,7 @@ export default function Page() {
                 autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" />
             </div>
             <div className="field">
-              <label htmlFor="n-pass">Mật khẩu * <span className="muted small" style={{ color: 'var(--muted)' }}>(ít nhất 6 ký tự)</span></label>
+              <label htmlFor="n-pass">Mật khẩu * <span className="muted small c-muted">(ít nhất 6 ký tự)</span></label>
               <input id="n-pass" type="text" value={form.password} onChange={set('password')} autoComplete="new-password" />
             </div>
             <div className="field">
@@ -138,7 +138,7 @@ export default function Page() {
               </select>
             </div>
           </div>
-          <p className="muted small" style={{ margin: 0 }}>{roleDesc[form.role]}.</p>
+          <p className="muted small m0">{roleDesc[form.role]}.</p>
           {msg && <p className={msg.ok ? 'ok-msg' : 'err'} role="status">{msg.text}</p>}
           <div><button className="btn btn-primary" disabled={busy}>{busy ? 'Đang tạo...' : 'Tạo tài khoản'}</button></div>
         </form>
@@ -180,7 +180,7 @@ export default function Page() {
             <div className="field">
               <label htmlFor="e-name">Họ tên</label>
               <input id="e-name" value={editing.name} onChange={(e) => setEditing((s) => ({ ...s, name: e.target.value }))} />
-              {editing.role === 'driver' && <p className="muted small" style={{ margin: 0 }}>Đổi tên lái xe sẽ tự cập nhật các đơn đã giao cho người này.</p>}
+              {editing.role === 'driver' && <p className="muted small m0">Đổi tên lái xe sẽ tự cập nhật các đơn đã giao cho người này.</p>}
             </div>
             <div className="field">
               <label htmlFor="e-role">Vai trò</label>
@@ -191,7 +191,7 @@ export default function Page() {
               <p className="muted small" style={{ margin: '4px 0 0' }}>{roleDesc[editing.role]}.</p>
             </div>
             <div className="field">
-              <label htmlFor="e-pass">Mật khẩu mới <span className="muted small" style={{ color: 'var(--muted)' }}>(để trống nếu không đổi)</span></label>
+              <label htmlFor="e-pass">Mật khẩu mới <span className="muted small c-muted">(để trống nếu không đổi)</span></label>
               <input id="e-pass" type="text" value={editing.password} autoComplete="new-password"
                 onChange={(e) => setEditing((s) => ({ ...s, password: e.target.value }))} />
             </div>

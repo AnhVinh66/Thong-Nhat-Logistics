@@ -70,8 +70,11 @@ export default function Page() {
       ? `Xoá tài khoản ${b.bank_name} ${b.account_number} và TOÀN BỘ ${commas(n)} giao dịch của tài khoản này? Không thể hoàn tác.`
       : `Xoá tài khoản ${b.bank_name} ${b.account_number}?`;
     if (!window.confirm(msg)) return;
-    const { error } = await supabase.from('bank_accounts').delete().eq('id', b.id);
-    if (error) return window.alert('Không xoá được. Vui lòng thử lại.');
+    const { data, error } = await supabase.from('bank_accounts').delete().eq('id', b.id).select('id');
+    if (error || !data?.length) {
+      load();
+      return window.alert('Không xoá được tài khoản ngân hàng. Tài khoản đăng nhập này có thể không có quyền xoá. Vui lòng thử lại.');
+    }
     load();
   }
 
@@ -91,20 +94,20 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Giao dịch ngân hàng</h1>
+        <h1 className="page-title">Giao dịch ngân hàng</h1>
         <div className="dash-actions">
           <button className="btn btn-outline" onClick={() => setShowAll(true)} disabled={!banks.length}>Tất cả giao dịch</button>
           <button className="btn btn-primary" onClick={() => { setFormErr(''); setEditing({ ...blank }); }}>+ Thêm ngân hàng</button>
         </div>
       </div>
-      <p className="muted" style={{ marginTop: 0 }}>Chọn một tài khoản để xem giao dịch, hoặc bấm <strong>Tải sao kê</strong> để nhập sao kê mới.</p>
+      <p className="muted mt0">Chọn một tài khoản để xem giao dịch, hoặc bấm <strong>Tải sao kê</strong> để nhập sao kê mới.</p>
 
       {err && <p className="err" role="alert">{err}</p>}
       {notice && <p className="ok-msg" role="status">{notice}</p>}
       {loading && <p className="muted">Đang tải...</p>}
       {!loading && !err && !banks.length && (
         <div className="card" style={{ textAlign: 'center', padding: 36 }}>
-          <p style={{ marginTop: 0 }}>Chưa có ngân hàng nào. Hãy thêm tài khoản ngân hàng đầu tiên của công ty.</p>
+          <p className="mt0">Chưa có ngân hàng nào. Hãy thêm tài khoản ngân hàng đầu tiên của công ty.</p>
           <button className="btn btn-primary" onClick={() => { setFormErr(''); setEditing({ ...blank }); }}>+ Thêm ngân hàng</button>
         </div>
       )}
@@ -125,8 +128,8 @@ export default function Page() {
               </Link>
               <dl className="bank-stats">
                 <div><dt>Số dư gần nhất</dt><dd className="bal">{s?.last_balance != null ? `${commas(s.last_balance)} VNĐ` : '—'}</dd></div>
-                <div><dt>Tiền vào</dt><dd style={{ color: 'var(--ok)' }}>{commas(s?.total_in || 0)}</dd></div>
-                <div><dt>Tiền ra</dt><dd style={{ color: 'var(--err)' }}>{commas(s?.total_out || 0)}</dd></div>
+                <div><dt>Tiền vào</dt><dd className="c-ok">{commas(s?.total_in || 0)}</dd></div>
+                <div><dt>Tiền ra</dt><dd className="c-err">{commas(s?.total_out || 0)}</dd></div>
                 <div><dt>Giao dịch</dt><dd>{commas(s?.txn_count || 0)}</dd></div>
               </dl>
               <p className="muted small bank-last">{last ? `Giao dịch mới nhất: ${last.date} ${last.time}` : 'Chưa có giao dịch nào'}</p>

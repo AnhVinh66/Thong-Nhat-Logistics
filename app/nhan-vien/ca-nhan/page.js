@@ -90,7 +90,7 @@ export default function Page() {
 
   return (
     <>
-      <h1 style={{ fontSize: '1.8rem' }}>Thông tin cá nhân</h1>
+      <h1 className="fs-18">Thông tin cá nhân</h1>
       {msg && <p className={msg.ok ? 'ok-msg' : 'err'} role="status">{msg.text}</p>}
 
       <div className="pf">
@@ -111,15 +111,15 @@ export default function Page() {
             <div className="field">
               <label htmlFor="pf-name">Họ tên</label>
               <input id="pf-name" value={name} onChange={(e) => setName(e.target.value)} disabled={isDriver} placeholder="VD: Nguyễn Văn A" />
-              {isDriver && <p className="muted small" style={{ margin: 0 }}>Tên lái xe gắn với các chuyến đã giao, nhờ Admin đổi ở trang Tài khoản.</p>}
+              {isDriver && <p className="muted small m0">Tên lái xe gắn với các chuyến đã giao, nhờ Admin đổi ở trang Tài khoản.</p>}
             </div>
             <dl className="pf-dl">
               <div><dt>Tên đăng nhập</dt><dd>{login}</dd></div>
-              <div><dt>Vai trò</dt><dd>{roleLabel[role] || '—'}<span className="muted small" style={{ display: 'block' }}>{roleDesc[role] || ''}</span></dd></div>
+              <div><dt>Vai trò</dt><dd>{roleLabel[role] || '—'}<span className="muted small d-block">{roleDesc[role] || ''}</span></dd></div>
               <div><dt>Ngày tạo tài khoản</dt><dd>{user ? fmtDateTime(user.created_at) : '—'}</dd></div>
               <div><dt>Đăng nhập gần nhất</dt><dd>{user?.last_sign_in_at ? fmtDateTime(user.last_sign_in_at) : '—'}</dd></div>
             </dl>
-            <div className="modal-actions" style={{ justifyContent: 'flex-start' }}>
+            <div className="modal-actions jc-start">
               {!isDriver && <button className="btn btn-primary" disabled={busy}>Lưu họ tên</button>}
               <button type="button" className="btn btn-outline" onClick={() => setPwOpen(true)}>Đổi mật khẩu</button>
             </div>

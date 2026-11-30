@@ -130,9 +130,9 @@ export default function ExpenseForm({ onClose, onSaved, edit = null, draft = nul
     for (const pid of removed) {
       const p = oldPhotos.find((x) => x.id === pid);
       if (!p) continue;
-      await supabase.storage.from(EXPENSE_BUCKET).remove([p.path]);
-      const d = await supabase.from('expense_photos').delete().eq('id', pid);
-      if (d.error) failed++;
+      const d = await supabase.from('expense_photos').delete().eq('id', pid).select('id');
+      if (d.error || !d.data?.length) failed++;
+      else await supabase.storage.from(EXPENSE_BUCKET).remove([p.path]);
     }
     for (const f of files) {
       const { blob, ext, type: mime } = await compress(f.file);
@@ -181,7 +181,7 @@ export default function ExpenseForm({ onClose, onSaved, edit = null, draft = nul
                 </option>
               ))}
             </select>
-            {needsVehicle(type) && vehicles && vehicles.length === 0 && <p className="sum-warn small" style={{ margin: 0 }}>Chưa có xe nào. Hãy thêm ở mục <strong>Danh sách xe</strong> trước.</p>}
+            {needsVehicle(type) && vehicles && vehicles.length === 0 && <p className="sum-warn small m0">Chưa có xe nào. Hãy thêm ở mục <strong>Danh sách xe</strong> trước.</p>}
           </div>
         </div>
 
@@ -238,7 +238,7 @@ export default function ExpenseForm({ onClose, onSaved, edit = null, draft = nul
               </option>
               {(banks || []).map((b) => <option key={b.id} value={b.id}>{b.bank_name} · {b.account_number} – {b.account_name}</option>)}
             </select>
-            {method === 'transfer' && banks && banks.length === 0 && <p className="sum-warn small" style={{ margin: 0 }}>Chưa có ngân hàng nào. Hãy thêm ở mục <strong>Giao dịch ngân hàng</strong> trước.</p>}
+            {method === 'transfer' && banks && banks.length === 0 && <p className="sum-warn small m0">Chưa có ngân hàng nào. Hãy thêm ở mục <strong>Giao dịch ngân hàng</strong> trước.</p>}
           </div>
         </div>
 
@@ -271,7 +271,7 @@ export default function ExpenseForm({ onClose, onSaved, edit = null, draft = nul
               ))}
             </ul>
           </div>
-          {removed.length > 0 && <p className="muted small" style={{ margin: 0 }}>{removed.length} ảnh đã lưu sẽ bị xoá khi bạn bấm Lưu.</p>}
+          {removed.length > 0 && <p className="muted small m0">{removed.length} ảnh đã lưu sẽ bị xoá khi bạn bấm Lưu.</p>}
         </div>
 
         {err && <p className="err" role="alert">{err}</p>}

@@ -53,7 +53,7 @@ function debtByCustomer(orders, paidItems) {
 
 // Bảng chi tiết các đơn hàng của một khách
 function CustomerDetail({ d }) {
-  if (!d || !d.list.length) return <p className="muted" style={{ margin: 0 }}>Khách hàng này chưa có đơn hàng nào.</p>;
+  if (!d || !d.list.length) return <p className="muted m0">Khách hàng này chưa có đơn hàng nào.</p>;
   return (
     <div className="cus-detail-box">
       <div className="cus-sum">
@@ -206,13 +206,14 @@ export default function Page() {
 
   async function remove(r) {
     if (!window.confirm(`Xoá khách hàng "${r.name}"? Thao tác này không thể hoàn tác.`)) return;
-    const { error } = await supabase.from('customers').delete().eq('id', r.id);
-    if (error) {
+    const { data, error } = await supabase.from('customers').delete().eq('id', r.id).select('id');
+    if (error || !data?.length) {
       window.alert(
-        error.code === '23503'
+        error?.code === '23503'
           ? 'Không thể xoá: khách hàng này còn đơn hàng. Hãy xoá hoặc chuyển các đơn hàng trước.'
-          : 'Không xoá được. Vui lòng thử lại.'
+          : 'Không xoá được khách hàng. Tài khoản này có thể không có quyền xoá. Vui lòng thử lại.'
       );
+      load();
       return;
     }
     load();
@@ -261,7 +262,7 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Khách hàng</h1>
+        <h1 className="page-title">Khách hàng</h1>
         <div className="dash-actions">
           <button className="btn btn-outline" onClick={exportExcel} disabled={exporting || !shown.length} title="Xuất danh sách khách hàng đang hiển thị (theo bộ lọc) kèm công nợ">
             {exporting ? 'Đang xuất...' : 'Xuất Excel'}
@@ -270,7 +271,7 @@ export default function Page() {
         </div>
       </div>
 
-      <div className="seg" role="tablist" aria-label="Chế độ xem" style={{ marginBottom: 14 }}>
+      <div className="seg mb14" role="tablist" aria-label="Chế độ xem">
         <button type="button" role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>Danh sách khách hàng</button>
         <button type="button" role="tab" aria-selected={view === 'aging'} className={view === 'aging' ? 'on' : ''} onClick={() => setView('aging')}>Tuổi nợ &amp; hạn mức</button>
       </div>
@@ -344,7 +345,7 @@ export default function Page() {
                 <td className="c-owner" data-label="Phụ trách">
                   <div>
                     {staffById[r.sales_user_id] ? (
-                      <><strong>{staffById[r.sales_user_id].name}</strong><span className="muted small" style={{ display: 'block' }}>{roleLabel[staffById[r.sales_user_id].role]}</span></>
+                      <><strong>{staffById[r.sales_user_id].name}</strong><span className="muted small d-block">{roleLabel[staffById[r.sales_user_id].role]}</span></>
                     ) : <span className="muted">—</span>}
                   </div>
                 </td>
@@ -422,14 +423,14 @@ export default function Page() {
                   <option value="">Chưa giao cho ai</option>
                   {staffList.map((u) => <option key={u.user_id} value={u.user_id}>{u.name} – {roleLabel[u.role]}</option>)}
                 </select>
-                {!editing.id && <p className="muted small" style={{ margin: 0 }}>Mặc định là người tạo khách hàng.</p>}
+                {!editing.id && <p className="muted small m0">Mặc định là người tạo khách hàng.</p>}
               </div>
             )}
             {assignCustomer && (
               <div className="field">
                 <label htmlFor="f-limit">Hạn mức nợ (đồng)</label>
                 <MoneyInput id="f-limit" value={editing.credit_limit == null ? '' : String(editing.credit_limit)} onChange={(v) => setEditing((x) => ({ ...x, credit_limit: v }))} placeholder="Để trống = không giới hạn" />
-                <p className="muted small" style={{ margin: 0 }}>Khi tạo đơn mới cho khách đang nợ vượt mức này, hệ thống cảnh báo người tạo đơn. Chỉ Admin đặt hạn mức.</p>
+                <p className="muted small m0">Khi tạo đơn mới cho khách đang nợ vượt mức này, hệ thống cảnh báo người tạo đơn. Chỉ Admin đặt hạn mức.</p>
               </div>
             )}
             <div className="field"><label htmlFor="f-note">Ghi chú</label><textarea id="f-note" rows={3} value={editing.note || ''} onChange={set('note')} /></div>

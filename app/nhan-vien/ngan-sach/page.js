@@ -114,8 +114,8 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Kế hoạch &amp; ngân sách</h1>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <h1 className="page-title">Kế hoạch &amp; ngân sách</h1>
+        <div className="d-flex gap8">
           <button className="btn btn-outline" onClick={copyPrev}>Chép từ tháng trước</button>
           <button className="btn btn-primary" onClick={save} disabled={!dirty || busy}>{busy ? 'Đang lưu…' : dirty ? 'Lưu kế hoạch' : 'Đã lưu'}</button>
         </div>
@@ -169,7 +169,7 @@ export default function Page() {
 
       <section className="plan-sec">
         <h2>Ngân sách chi phí</h2>
-        <p className="muted small" style={{ marginTop: 0 }}>Thực tế = phiếu chi đã duyệt / đã thanh toán trong tháng (theo ngày chi, không tính phiếu Tạm ứng). Cột "Chờ duyệt" là phiếu sắp làm tăng chi phí.</p>
+        <p className="muted small mt0">Thực tế = phiếu chi đã duyệt / đã thanh toán trong tháng (theo ngày chi, không tính phiếu Tạm ứng). Cột "Chờ duyệt" là phiếu sắp làm tăng chi phí.</p>
         <div className="table-wrap">
           <table className="staff-table bud-table">
             <thead><tr><th>Khoản chi</th><th className="num">Ngân sách</th><th className="num">Đã chi</th><th className="num">Chờ duyệt</th><th>Mức dùng</th><th className="num">Đã dùng</th><th className="num">Còn lại</th></tr></thead>
@@ -206,7 +206,7 @@ export default function Page() {
 
       <section className="plan-sec">
         <h2>Định mức dầu từng xe</h2>
-        <p className="muted small" style={{ marginTop: 0 }}>Lít dầu cho 100 km. Thực tế = số lít trên phiếu chi nhiên liệu đã duyệt ÷ km chạy của các chuyến (trang Chuyến xe) × 100. Dùng cho Bảng điều hành và Trung tâm cảnh báo.</p>
+        <p className="muted small mt0">Lít dầu cho 100 km. Thực tế = số lít trên phiếu chi nhiên liệu đã duyệt ÷ km chạy của các chuyến (trang Chuyến xe) × 100. Dùng cho Bảng điều hành và Trung tâm cảnh báo.</p>
         <div className="table-wrap">
           <table className="staff-table bud-table">
             <thead><tr><th>Xe</th><th className="num">Định mức (lít/100 km)</th><th className="num">Km tháng này</th><th className="num">Lít đã đổ</th><th className="num">Thực tế (lít/100 km)</th><th>So định mức</th></tr></thead>

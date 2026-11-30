@@ -91,7 +91,7 @@ export default function StaffShell({ children }) {
     return (
       <div className="login-wrap">
         <div className="login-card notice">
-          <h1 style={{ fontSize: '1.4rem' }}>Chưa cấu hình cơ sở dữ liệu</h1>
+          <h1 className="fs-14">Chưa cấu hình cơ sở dữ liệu</h1>
           <p>
             Cần đặt <code>NEXT_PUBLIC_SUPABASE_URL</code> và <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>.
             Xem hướng dẫn trong README.
@@ -108,7 +108,7 @@ export default function StaffShell({ children }) {
     return (
       <div className="login-wrap">
         <div className="login-card notice">
-          <h1 style={{ fontSize: '1.4rem' }}>Tài khoản chưa được phân quyền</h1>
+          <h1 className="fs-14">Tài khoản chưa được phân quyền</h1>
           <p>Tài khoản <strong>{displayLogin(session.user.email)}</strong> chưa được cấp quyền. Vui lòng báo văn phòng phân quyền ở mục Tài khoản.</p>
           <button className="btn btn-outline" onClick={() => supabase.auth.signOut()}>Đăng xuất</button>
         </div>
@@ -126,7 +126,7 @@ export default function StaffShell({ children }) {
       <AdminLayout role={r} userId={userId} pathname={pathname} email={session.user.email} login={displayLogin(session.user.email)} onLogout={() => supabase.auth.signOut()}>
         {canView(r, pathname) ? children : (
           <div className="card">
-            <h1 style={{ fontSize: '1.4rem' }}>Bạn không có quyền truy cập mục này</h1>
+            <h1 className="fs-14">Bạn không có quyền truy cập mục này</h1>
             <p className="muted">Vai trò hiện tại: <strong>{roleLabel[r]}</strong>. Liên hệ Quản trị nếu cần thêm quyền.</p>
             <Link href="/nhan-vien/" className="btn btn-primary">Về Tổng quan</Link>
           </div>

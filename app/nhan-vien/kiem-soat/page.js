@@ -20,9 +20,9 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Kiểm soát nội bộ</h1>
+        <h1 className="page-title">Kiểm soát nội bộ</h1>
       </div>
-      <div className="seg" role="tablist" aria-label="Kiểm soát nội bộ" style={{ marginBottom: 14 }}>
+      <div className="seg mb14" role="tablist" aria-label="Kiểm soát nội bộ">
         {TABS.map((t) => (
           <button type="button" key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
         ))}
@@ -79,15 +79,15 @@ function LockTab() {
   const unlock = async (m) => {
     if (!window.confirm(`Mở khoá ${monthLabel(m)}? Mọi người lại sửa được số liệu của tháng này. Việc mở khoá được ghi vào nhật ký.`)) return;
     setBusy(m);
-    const { error } = await supabase.from('period_locks').delete().eq('month', m);
+    const { data, error } = await supabase.from('period_locks').delete().eq('month', m).select('month');
     setBusy('');
-    if (error) setErr('Không mở khoá được.');
+    if (error || !data?.length) setErr(`Không mở khoá được ${monthLabel(m)}. Tài khoản này có thể không có quyền mở khoá.`);
     load();
   };
 
   return (
     <>
-      <p className="muted" style={{ marginTop: 0 }}>
+      <p className="muted mt0">
         Tháng đã khoá: không ai (kể cả Admin) thêm, sửa, xoá được <strong>phiếu chi, phiếu thu, đơn hàng (cước, phí, khách, ngày, xe), sao kê ngân hàng, chấm công, lương, khấu hao, lãi vay</strong> của tháng đó.
         Vẫn cho phép: tải ảnh chứng từ, cập nhật trạng thái giao hàng, đánh dấu phiếu chi đã duyệt là Đã thanh toán. Cần sửa thì Admin mở khoá (có ghi nhật ký).
       </p>
@@ -113,7 +113,7 @@ function LockTab() {
                     {l ? <span className="pill pill-err" title={l.note || ''}>🔒 Đã khoá · {l.locked_by_name || '—'} {fmtDate(l.locked_at)}</span>
                       : <span className="pill pill-muted">Đang mở</span>}
                   </td>
-                  <td className="nowrap" style={{ textAlign: 'right' }}>
+                  <td className="nowrap ta-r">
                     {locks && (l
                       ? <button className="btn btn-outline sm" disabled={busy === m} onClick={() => unlock(m)}>Mở khoá</button>
                       : !open && <button className="btn btn-primary sm" disabled={busy === m} onClick={() => setConfirm({ m, todo })}>Khoá sổ</button>)}
@@ -126,7 +126,7 @@ function LockTab() {
       </div>
       {confirm && (
         <Modal title={`Khoá sổ ${monthLabel(confirm.m)}`} onClose={() => setConfirm(null)} width={520}>
-          <p style={{ marginTop: 0 }}>Sau khi khoá, số liệu từ ngày 01 đến {fmtDate(lastDay(confirm.m))} không sửa được nữa.</p>
+          <p className="mt0">Sau khi khoá, số liệu từ ngày 01 đến {fmtDate(lastDay(confirm.m))} không sửa được nữa.</p>
           {confirm.todo.length > 0 && <p className="sum-warn">Tháng này còn: {confirm.todo.join(', ')}. Nên xử lý xong trước khi khoá.</p>}
           <div className="modal-actions">
             <button className="btn btn-outline" onClick={() => setConfirm(null)}>Huỷ</button>
@@ -208,7 +208,7 @@ function LogTab() {
         </select>
         <input type="search" placeholder="Người thao tác…" value={who} onChange={(e) => setWho(e.target.value)} style={{ maxWidth: 200 }} />
         <label className="check-inline">Từ ngày <input type="date" value={from} onChange={(e) => setFrom(e.target.value || from)} style={{ width: 'auto' }} /></label>
-        <span className="muted small" style={{ marginLeft: 'auto' }}>Nhật ký do database tự ghi, không ai sửa hay xoá được.</span>
+        <span className="muted small ml-auto">Nhật ký do database tự ghi, không ai sửa hay xoá được.</span>
       </div>
       {err && <p className="err" role="alert">{err}</p>}
       <div className="table-wrap">
@@ -237,11 +237,11 @@ function LogTab() {
                 </tr>
               );
             })}
-            {rows && !rows.length && <tr><td colSpan={5} className="muted" style={{ textAlign: 'center', padding: 24 }}>Không có thao tác nào.</td></tr>}
+            {rows && !rows.length && <tr><td colSpan={5} className="muted ta-c p24">Không có thao tác nào.</td></tr>}
           </tbody>
         </table>
       </div>
-      {rows && rows.length >= limit && <p style={{ textAlign: 'center' }}><button className="btn btn-outline" onClick={() => setLimit((n) => n + 200)}>Xem thêm</button></p>}
+      {rows && rows.length >= limit && <p className="ta-c"><button className="btn btn-outline" onClick={() => setLimit((n) => n + 200)}>Xem thêm</button></p>}
     </>
   );
 }
@@ -267,7 +267,7 @@ function SettingsTab() {
         <MoneyInput id="s-limit" value={s.approve_limit} onChange={(v) => setS({ ...s, approve_limit: v })} />
         <p className="muted small">Phiếu chi <strong>dưới {vnd(s.approve_limit)}</strong>: Kế toán hoặc Admin duyệt. <strong>Từ {vnd(s.approve_limit)} trở lên</strong>: chỉ Admin duyệt. Không ai (trừ Admin) được tự duyệt phiếu do mình lập. Database chặn cả khi gọi thẳng API.</p>
       </div>
-      <div className="field" style={{ marginTop: 16 }}>
+      <div className="field mt16">
         <label htmlFor="s-gps">Cảnh báo xe mất tín hiệu sau (giờ)</label>
         <input id="s-gps" type="number" min={1} max={72} value={s.lost_signal_hours} onChange={(e) => setS({ ...s, lost_signal_hours: e.target.value })} style={{ maxWidth: 160 }} />
       </div>

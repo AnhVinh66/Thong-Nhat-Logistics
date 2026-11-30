@@ -79,6 +79,40 @@ language sql stable security definer set search_path = public as $$
   select public.is_fin() or exists (select 1 from public.expenses e where e.id = p_expense and e.created_by = auth.uid());
 $$;
 
+-- Kinh doanh chỉ thêm được điểm trả vào đơn DO MÌNH TẠO (không gắn vào đơn của người khác)
+create or replace function public.sales_created_order(p_order uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.orders o where o.id = p_order and o.created_by = auth.uid());
+$$;
+
+-- Admin hoặc Điều phối: được thêm đơn cho mọi khách và sửa đơn (Kế toán chỉ xem đơn). Xem docs/spec/don-hang.md REQ-03, REQ-04
+create or replace function public.can_edit_order() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.my_role() in ('staff', 'dispatcher'), false);
+$$;
+
+-- Quyền với ảnh trong kho theo đường dẫn "<mã phiếu>/<tên file>": ai thấy phiếu nào thì chỉ thấy ảnh của phiếu đó
+create or replace function public.path_uuid(p text) returns uuid
+language sql immutable set search_path = public as $$
+  select case when split_part(p, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+              then split_part(p, '/', 1)::uuid end;
+$$;
+create or replace function public.can_see_bill_file(p_name text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.sees_all() or (public.is_sales() and public.sales_owns_collection(public.path_uuid(p_name)));
+$$;
+create or replace function public.can_see_expense_file(p_name text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_office() and public.path_uuid(p_name) is not null and public.can_see_expense(public.path_uuid(p_name));
+$$;
+-- Giao diện xoá phiếu chi TRƯỚC rồi mới xoá ảnh: lúc đó phiếu không còn, nên cho người đã tải ảnh lên dọn ảnh của chính mình
+create or replace function public.is_own_orphan_expense_file(p_name text, p_owner text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_office() and p_owner = auth.uid()::text
+     and public.path_uuid(p_name) is not null
+     and not exists (select 1 from public.expenses e where e.id = public.path_uuid(p_name));
+$$;
+
 -- Nhân viên phụ trách (sales_user_id) mặc định là NGƯỜI TẠO khách hàng (mọi vai trò); chỉ Admin được đổi / giao lại
 create or replace function public.customers_set_owner() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -144,18 +178,21 @@ create policy "rbac select" on public.orders for select to authenticated
   using (public.sees_all() or (public.is_sales() and (created_by = auth.uid() or public.sales_sees_order(id))));
 create policy "rbac insert" on public.orders for insert to authenticated
   with check (
-    public.is_staff() or public.my_role() in ('accountant', 'dispatcher')
+    public.can_edit_order()
     or (public.is_sales() and (customer_id is null or public.sales_owns_customer(customer_id)))
   );
-create policy "rbac update" on public.orders for update to authenticated using (public.is_staff()) with check (public.is_staff());
+create policy "rbac update" on public.orders for update to authenticated using (public.can_edit_order()) with check (public.can_edit_order());
 create policy "rbac delete" on public.orders for delete to authenticated using (public.is_staff());
 
 create policy "rbac select" on public.order_stops for select to authenticated
   using (public.sees_all() or (public.is_sales() and (public.sales_owns_customer(customer_id) or public.sales_sees_order(order_id))));
 create policy "rbac insert" on public.order_stops for insert to authenticated
-  with check (public.is_staff() or public.my_role() in ('accountant', 'dispatcher') or (public.is_sales() and public.sales_owns_customer(customer_id)));
-create policy "rbac update" on public.order_stops for update to authenticated using (public.is_staff()) with check (public.is_staff());
-create policy "rbac delete" on public.order_stops for delete to authenticated using (public.is_staff());
+  with check (
+    public.can_edit_order()
+    or (public.is_sales() and public.sales_owns_customer(customer_id) and public.sales_created_order(order_id))
+  );
+create policy "rbac update" on public.order_stops for update to authenticated using (public.can_edit_order()) with check (public.can_edit_order());
+create policy "rbac delete" on public.order_stops for delete to authenticated using (public.can_edit_order());
 
 -- Ảnh chứng từ giao hàng: ai thấy đơn thì xem / tải / xoá được ảnh của đơn đó
 create policy "rbac all" on public.delivery_photos for all to authenticated
@@ -232,15 +269,41 @@ drop policy if exists "collection bills select" on storage.objects;
 drop policy if exists "collection bills insert" on storage.objects;
 drop policy if exists "collection bills delete" on storage.objects;
 create policy "collection bills select" on storage.objects for select to authenticated
-  using (bucket_id = 'collection-bills' and public.my_role() in ('staff', 'accountant', 'dispatcher', 'sales'));
+  using (bucket_id = 'collection-bills' and public.can_see_bill_file(name));
 create policy "collection bills insert" on storage.objects for insert to authenticated
-  with check (bucket_id = 'collection-bills' and public.my_role() in ('staff', 'sales'));
+  with check (bucket_id = 'collection-bills' and public.my_role() in ('staff', 'sales') and public.can_see_bill_file(name));
 create policy "collection bills delete" on storage.objects for delete to authenticated
   using (bucket_id = 'collection-bills' and public.is_staff());
 
 drop policy if exists "expense docs select" on storage.objects;
 drop policy if exists "expense docs insert" on storage.objects;
 drop policy if exists "expense docs delete" on storage.objects;
-create policy "expense docs select" on storage.objects for select to authenticated using (bucket_id = 'expense-docs' and public.is_office());
-create policy "expense docs insert" on storage.objects for insert to authenticated with check (bucket_id = 'expense-docs' and public.is_office());
-create policy "expense docs delete" on storage.objects for delete to authenticated using (bucket_id = 'expense-docs' and public.is_office());
+create policy "expense docs select" on storage.objects for select to authenticated
+  using (bucket_id = 'expense-docs' and (public.can_see_expense_file(name) or public.is_own_orphan_expense_file(name, owner_id)));
+create policy "expense docs insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'expense-docs' and public.can_see_expense_file(name));
+create policy "expense docs delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'expense-docs' and (public.can_see_expense_file(name) or public.is_own_orphan_expense_file(name, owner_id)));
+
+-- ---------- Thu hồi quyền gọi hàm quyền cao (security definer) của người chưa đăng nhập ----------
+-- Hàm nội bộ (trigger, đối soát...) chỉ được gọi từ bên trong database, không ai gọi trực tiếp qua API.
+-- Trigger vẫn chạy bình thường: Postgres không xét quyền EXECUTE của người thao tác khi trigger chạy.
+do $$
+declare r record;
+begin
+  for r in
+    select p.oid::regprocedure as sig,
+           (p.prorettype in ('trigger'::regtype, 'event_trigger'::regtype)
+            or p.proname in ('try_match_txn', 'try_match_txn_out', 'plan_resequence', 'order_is_done', 'stop_is_done')) as internal
+    from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.prosecdef
+      and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
+  loop
+    execute format('revoke execute on function %s from public, anon', r.sig);
+    if r.internal then
+      execute format('revoke execute on function %s from authenticated', r.sig);
+    else
+      execute format('grant execute on function %s to authenticated', r.sig);
+    end if;
+  end loop;
+end $$;

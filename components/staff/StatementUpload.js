@@ -182,7 +182,7 @@ export default function StatementUpload({ bank, onClose, onDone }) {
             {result.invalid > 0 && <li className="sum-warn"><strong>{result.invalid}</strong> dòng không đọc được ngày giờ nên bị bỏ qua.</li>}
           </ul>
         </div>
-        <div className="modal-actions" style={{ marginTop: 16 }}>
+        <div className="modal-actions mt16">
           <button className="btn btn-primary" onClick={onClose}>Xong</button>
         </div>
       </Modal>
@@ -206,7 +206,7 @@ export default function StatementUpload({ bank, onClose, onDone }) {
         </div>
 
         {err && <p className="err" role="alert">{err}</p>}
-        {rows && autoNote && <p className="muted small" style={{ margin: 0 }}>{autoNote}</p>}
+        {rows && autoNote && <p className="muted small m0">{autoNote}</p>}
 
         {rows && mapping && (
           <div className="up-map">
@@ -232,7 +232,7 @@ export default function StatementUpload({ bank, onClose, onDone }) {
                     </div>
                   ))}
                 </div>
-                <p className="muted small" style={{ margin: 0 }}>
+                <p className="muted small m0">
                   Cần chọn <strong>Ngày giờ</strong> và một trong hai cách: cột <strong>Tiền vào + Tiền ra</strong>, hoặc một cột <strong>Số tiền có dấu + / −</strong>.
                 </p>
               </div>
@@ -251,16 +251,16 @@ export default function StatementUpload({ bank, onClose, onDone }) {
             <div className="up-stats">
               <div><span>Đọc được</span><strong>{commas(parsed.txns.length)} giao dịch</strong></div>
               {stats && <div><span>Từ ngày – đến ngày</span><strong>{dmy(stats.from)} – {dmy(stats.to)}</strong></div>}
-              {stats && <div><span>Tiền vào</span><strong style={{ color: 'var(--ok)' }}>+ {vnd(stats.inSum)}</strong><small>{stats.inN} giao dịch</small></div>}
-              {stats && <div><span>Tiền ra</span><strong style={{ color: 'var(--err)' }}>− {vnd(stats.outSum)}</strong><small>{stats.outN} giao dịch</small></div>}
+              {stats && <div><span>Tiền vào</span><strong className="c-ok">+ {vnd(stats.inSum)}</strong><small>{stats.inN} giao dịch</small></div>}
+              {stats && <div><span>Tiền ra</span><strong className="c-err">− {vnd(stats.outSum)}</strong><small>{stats.outN} giao dịch</small></div>}
             </div>
-            {parsed.invalid > 0 && <p className="sum-warn small" style={{ margin: '8px 0 0' }}>{parsed.invalid} dòng có số tiền nhưng không đọc được ngày giờ sẽ bị bỏ qua.</p>}
+            {parsed.invalid > 0 && <p className="sum-warn small m-t8">{parsed.invalid} dòng có số tiền nhưng không đọc được ngày giờ sẽ bị bỏ qua.</p>}
             {!parsed.hasAnyTime && parsed.txns.length > 0 && (
-              <p className="muted small" style={{ margin: '8px 0 0' }}>
+              <p className="muted small m-t8">
                 File này chỉ có ngày, không có giờ phút giây. Các giao dịch cùng ngày và cùng số tiền được đánh số thứ tự để không bị coi là trùng nhau.
               </p>
             )}
-            {parsed.txns.length === 0 && <p className="err" style={{ margin: '8px 0 0' }}>Không đọc được giao dịch nào. Hãy kiểm tra "Cách đọc file".</p>}
+            {parsed.txns.length === 0 && <p className="err m-t8">Không đọc được giao dịch nào. Hãy kiểm tra "Cách đọc file".</p>}
             {parsed.txns.length > 0 && (
               <div className="alloc-scroll" style={{ marginTop: 10, maxHeight: 230 }}>
                 <table className="alloc-table">
@@ -281,12 +281,12 @@ export default function StatementUpload({ bank, onClose, onDone }) {
                 </table>
               </div>
             )}
-            {parsed.txns.length > 8 && <p className="muted small" style={{ margin: '6px 0 0' }}>Hiện 8 / {commas(parsed.txns.length)} giao dịch.</p>}
+            {parsed.txns.length > 8 && <p className="muted small m-t6">Hiện 8 / {commas(parsed.txns.length)} giao dịch.</p>}
           </section>
         )}
 
         <div className="modal-actions">
-          {progress && <span className="muted small" style={{ marginRight: 'auto' }}>{progress}</span>}
+          {progress && <span className="muted small mr-auto">{progress}</span>}
           <button type="button" className="btn btn-outline" onClick={onClose} disabled={busy}>Huỷ</button>
           <button type="button" className="btn btn-primary" onClick={doImport} disabled={busy || !parsed || parsed.noDirection || !parsed.txns.length}>
             {busy ? 'Đang lưu...' : parsed?.txns.length ? `Nhập ${commas(parsed.txns.length)} giao dịch` : 'Nhập sao kê'}

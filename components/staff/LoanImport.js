@@ -133,7 +133,7 @@ export default function LoanImport({ vehicles, onClose, onDone }) {
 
         {rows && (
           <>
-            <div className="grid-3" style={{ gap: 12 }}>
+            <div className="grid-3 gap12">
               <div className="field">
                 <label htmlFor="li-head">Dòng tiêu đề</label>
                 <select id="li-head" value={header} onChange={(e) => setHeader(Number(e.target.value))}>
@@ -158,7 +158,7 @@ export default function LoanImport({ vehicles, onClose, onDone }) {
 
             {months.length ? (
               <>
-                <p className="small" style={{ margin: 0 }}>
+                <p className="small m0">
                   Đọc được <strong>{months.length} tháng</strong>, từ {mmYY(months[0].ym)} đến {mmYY(months[months.length - 1].ym)}, tổng tiền lãi <strong>{vnd(total)}</strong>.
                 </p>
                 <div className="table-wrap li-preview">
@@ -176,7 +176,7 @@ export default function LoanImport({ vehicles, onClose, onDone }) {
           </>
         )}
 
-        <p className="muted small" style={{ margin: 0 }}>
+        <p className="muted small m0">
           Chỉ lấy cột tiền lãi, không lấy tiền gốc (tiền gốc đã nằm trong giá trị xe và được tính qua khấu hao). Các kỳ trả trong cùng một tháng được cộng lại.
         </p>
         {err && <p className="err" role="alert">{err}</p>}

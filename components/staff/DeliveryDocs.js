@@ -12,13 +12,16 @@ export const docKinds = [
   { id: 'bill', label: 'Ảnh bill khách hàng' },
 ];
 
-// Xoá file ảnh trong kho trước khi xoá đơn / điểm trả (dòng dữ liệu tự xoá theo cascade)
-export async function removeDocFiles({ orderId, stopIds }) {
+// Xoá đơn / điểm trả theo 2 bước: lấy danh sách file ảnh TRƯỚC khi xoá (dòng ảnh tự xoá theo cascade),
+// rồi chỉ xoá file trong kho SAU KHI xoá dữ liệu thành công, để xoá lỗi thì ảnh vẫn còn.
+export async function docFilePaths({ orderId, stopIds }) {
   let q = supabase.from('delivery_photos').select('path');
   q = orderId ? q.eq('order_id', orderId) : q.in('stop_id', stopIds);
   const { data, error } = await q;
-  if (error || !data?.length) return;
-  await supabase.storage.from(DOCS_BUCKET).remove(data.map((d) => d.path));
+  return error ? [] : (data || []).map((d) => d.path);
+}
+export async function removeDocPaths(paths) {
+  if (paths.length) await supabase.storage.from(DOCS_BUCKET).remove(paths);
 }
 
 // Thu nhỏ ảnh (cạnh dài tối đa 1600px, JPEG) để tải nhanh và tiết kiệm dung lượng
@@ -97,7 +100,7 @@ function KindSection({ kind, photos, urls, busy, onUpload, onDelete, readOnly })
           ))}
         </ul>
       ) : (
-        <p className="muted small" style={{ margin: 0 }}>Chưa có ảnh.</p>
+        <p className="muted small m0">Chưa có ảnh.</p>
       )}
     </section>
   );
@@ -162,8 +165,8 @@ export default function DeliveryDocs({ orderId, stopId, title, onClose, onChange
       setMsg({ ok: false, text: 'Không xoá được ảnh. Lái xe chỉ xoá được ảnh do chính mình tải lên.' });
       return;
     }
-    const del = await supabase.from('delivery_photos').delete().eq('id', p.id);
-    if (del.error) setMsg({ ok: false, text: 'Đã xoá file nhưng chưa xoá được bản ghi ảnh. Vui lòng thử lại.' });
+    const del = await supabase.from('delivery_photos').delete().eq('id', p.id).select('id');
+    if (del.error || !del.data?.length) setMsg({ ok: false, text: 'Đã xoá file nhưng chưa xoá được bản ghi ảnh. Vui lòng thử lại.' });
     load();
     onChanged?.();
   }
@@ -174,7 +177,7 @@ export default function DeliveryDocs({ orderId, stopId, title, onClose, onChange
       {loading && !photos.length ? (
         <p className="muted">Đang tải...</p>
       ) : (
-        <div style={{ display: 'grid', gap: 18 }}>
+        <div className="d-grid gap18">
           {docKinds.map((k) => (
             <KindSection
               key={k.id}
@@ -189,7 +192,7 @@ export default function DeliveryDocs({ orderId, stopId, title, onClose, onChange
           ))}
         </div>
       )}
-      <div className="modal-actions" style={{ marginTop: 18 }}>
+      <div className="modal-actions mt18">
         <button type="button" className="btn btn-outline" onClick={onClose}>Đóng</button>
       </div>
     </Modal>

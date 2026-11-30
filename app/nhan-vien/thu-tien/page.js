@@ -49,13 +49,19 @@ function reconOf(r, cands, banks) {
 
 const reconMark = { ok: '✓', bad: '✕', na: '–' };
 
-// Mã hiển thị của một dòng phân bổ: đơn 1 điểm = DH0004; đơn nhiều điểm = mã con của các điểm trả thuộc khách (DH0004-1, DH0004-3)
+// Đơn con mà khoản Thu gắn vào (đơn nhiều điểm), hoặc null (đơn 1 điểm)
+const itemStop = (i) => (i.stop_id ? (i.orders?.order_stops || []).find((s) => s.id === i.stop_id) || null : null);
+
+// Mã hiển thị của một dòng phân bổ: đơn 1 điểm = DH0004; đơn nhiều điểm = đúng mã đơn con đã gắn (DH0004-3).
+// Khoản Thu cũ chưa gắn đơn con (chưa chạy thu-theo-don-con.sql): mã con của các điểm trả thuộc khách.
 const itemCode = (i, customerId) => {
   const o = i.orders;
   if (!o) return '';
+  const s = itemStop(i);
+  if (s) return stopCode(o.order_no, s.stop_no);
   if (o.order_type === 'multi') {
-    const mine = (o.order_stops || []).filter((s) => s.customer_id === customerId).sort((a, b) => a.stop_no - b.stop_no);
-    if (mine.length) return mine.map((s) => stopCode(o.order_no, s.stop_no)).join(', ');
+    const mine = (o.order_stops || []).filter((x) => x.customer_id === customerId).sort((a, b) => a.stop_no - b.stop_no);
+    if (mine.length) return mine.map((x) => stopCode(o.order_no, x.stop_no)).join(', ');
   }
   return orderCode(o.order_no);
 };
@@ -102,8 +108,9 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
 
   async function removePhoto(p) {
     if (!window.confirm('Xoá ảnh bill này?')) return;
-    await supabase.storage.from(BILLS_BUCKET).remove([p.path]);
-    await supabase.from('collection_photos').delete().eq('id', p.id);
+    const { data, error } = await supabase.from('collection_photos').delete().eq('id', p.id).select('id');
+    if (error || !data?.length) setMsg({ ok: false, text: 'Không xoá được ảnh bill. Tài khoản này có thể không có quyền xoá.' });
+    else await supabase.storage.from(BILLS_BUCKET).remove([p.path]);
     load();
     onChanged();
   }
@@ -126,8 +133,12 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
     ? `THU_${(row.collected_on || '').replaceAll('-', '')}_${(row.bank_accounts.account_number || '').replace(/\D/g, '')}_${Number(row.amount)}`
     : `THU_${(row.collected_on || '').replaceAll('-', '')}_TIEN_MAT_${Number(row.amount)}`;
   const state = recon?.state || 'na';
-  const orderDesc = (o) => {
+  const stopDesc = (s) => [s.cargo, s.weight, s.address].filter(Boolean).join(' - ');
+  const orderDesc = (i) => {
+    const o = i.orders;
     if (!o) return '';
+    const st = itemStop(i);
+    if (st) return stopDesc(st) || 'Đơn con';
     if (o.order_type === 'multi') {
       const mine = (o.order_stops || []).filter((s) => s.customer_id === row.customer_id);
       return mine.map((s) => [s.cargo, s.weight, s.address].filter(Boolean).join(' - ')).join('; ') || 'Đơn nhiều điểm';
@@ -165,7 +176,7 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
               <div>
                 <strong>{staffName}</strong>
                 {staff?.role && <span className="ct-badge">{roleLabel[staff.role]}</span>}
-                <span className="muted small" style={{ display: 'block' }}>Tạo lúc {stamp(row.created_at)}</span>
+                <span className="muted small d-block">Tạo lúc {stamp(row.created_at)}</span>
               </div>
             </div>
           </div>
@@ -174,7 +185,7 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
             {row.bank_accounts ? (
               <div className="ct-person">
                 <span className="ct-bank" aria-hidden="true">{row.bank_accounts.bank_name.slice(0, 2).toUpperCase()}</span>
-                <div><strong>{row.bank_accounts.bank_name}</strong><span className="ct-mono" style={{ display: 'block' }}>{row.bank_accounts.account_number}</span></div>
+                <div><strong>{row.bank_accounts.bank_name}</strong><span className="ct-mono d-block">{row.bank_accounts.account_number}</span></div>
               </div>
             ) : <strong>{methodLabel[row.method]}</strong>}
           </div>
@@ -197,9 +208,9 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
                 </li>
               ))}
             </ul>
-          ) : <p className="muted small" style={{ margin: 0 }}>Chưa có ảnh bill.</p>}
+          ) : <p className="muted small m0">Chưa có ảnh bill.</p>}
           {canAdd && <DropZone id="d-add" wide disabled={busy} onFiles={add} label={busy ? 'Đang tải ảnh lên...' : 'Gắn thêm ảnh bill'} />}
-          {msg && <p className={msg.ok ? 'ok-msg' : 'err'} role="status" style={{ margin: 0 }}>{msg.text}</p>}
+          {msg && <p className={msg.ok ? 'ok-msg m0' : 'err m0'} role="status">{msg.text}</p>}
         </div>
 
         <h3 className="ct-h"><span aria-hidden="true">▤</span> Danh sách thanh toán</h3>
@@ -210,7 +221,7 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
               <tr key={i.id || i.order_id}>
                 <td>Thu đơn hàng</td>
                 <td><strong>{itemCode(i, row.customer_id)}</strong></td>
-                <td>{orderDesc(i.orders)}</td>
+                <td>{orderDesc(i)}</td>
                 <td className="num">{commas(i.amount)}</td>
               </tr>
             ))}
@@ -227,7 +238,7 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
             <tr><td colSpan={3}>Tổng tiền</td><td className="num">{commas(row.amount)}</td></tr>
           </tfoot>
         </table>
-        {row.updated_at && <p className="muted small" style={{ margin: 0 }}>Sửa lần cuối: {row.updated_by_name || '—'} · {stamp(row.updated_at)}</p>}
+        {row.updated_at && <p className="muted small m0">Sửa lần cuối: {row.updated_by_name || '—'} · {stamp(row.updated_at)}</p>}
 
         <div className="modal-actions">
           <button className="btn btn-outline" onClick={onClose}>Đóng</button>
@@ -259,7 +270,7 @@ export default function Page() {
     setLoading(true);
     const { data, error } = await supabase
       .from('collections')
-      .select('*, customers(customer_no, name), bank_accounts(bank_name, account_number), bank_transactions(txn_time, has_time, amount, description), collection_items(id, order_id, amount, orders(order_no, order_type, cargo, weight, delivery, order_stops(customer_id, stop_no, cargo, weight, address))), collection_photos(id)')
+      .select('*, customers(customer_no, name), bank_accounts(bank_name, account_number), bank_transactions(txn_time, has_time, amount, description), collection_items(id, order_id, stop_id, amount, orders(order_no, order_type, cargo, weight, delivery, order_stops(id, customer_id, stop_no, cargo, weight, address))), collection_photos(id)')
       .order('collected_on', { ascending: false })
       .order('collection_no', { ascending: false });
     if (error) setErr('Không tải được danh sách Thu. Hãy chạy supabase/collections.sql trên Supabase.');
@@ -312,20 +323,24 @@ export default function Page() {
   async function remove(r) {
     if (!window.confirm(`Xoá phiếu Thu ${collectionCode(r.collection_no)} (${vnd(r.amount)})? Công nợ của khách sẽ tăng lại tương ứng. Không thể hoàn tác.`)) return;
     const { data: ph } = await supabase.from('collection_photos').select('path').eq('collection_id', r.id);
+    const { data, error } = await supabase.from('collections').delete().eq('id', r.id).select('id');
+    if (error || !data?.length) {
+      load();
+      return window.alert(error?.code === 'P0001' ? error.message : 'Không xoá được phiếu Thu. Tài khoản này có thể không có quyền xoá. Vui lòng thử lại.');
+    }
+    // Chỉ xoá ảnh bill sau khi đã xoá phiếu thành công, để xoá lỗi thì ảnh vẫn còn
     if (ph?.length) await supabase.storage.from(BILLS_BUCKET).remove(ph.map((p) => p.path));
-    const { error } = await supabase.from('collections').delete().eq('id', r.id);
-    if (error) return window.alert('Không xoá được. Vui lòng thử lại.');
     load();
   }
 
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Thu tiền</h1>
+        <h1 className="page-title">Thu tiền</h1>
         {addCollection && <button className="btn btn-primary btn-lg" onClick={() => { setNotice(null); setCreating(true); }}>+ Đề xuất Thu</button>}
       </div>
 
-      <div className="kpis" style={{ marginBottom: 16 }}>
+      <div className="kpis mb16">
         <div className="kpi"><span className="kpi-icon tone-ok"><span aria-hidden="true">₫</span></span><span className="kpi-text"><span className="kpi-label">Tổng thu (theo bộ lọc)</span><span className="kpi-value">{vnd(total.all)}</span><span className="kpi-sub">{shown.length} phiếu</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-navy"><span aria-hidden="true">₫</span></span><span className="kpi-text"><span className="kpi-label">Tiền mặt</span><span className="kpi-value">{vnd(total.cash)}</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-blue"><span aria-hidden="true">₫</span></span><span className="kpi-text"><span className="kpi-label">Chuyển khoản</span><span className="kpi-value">{vnd(total.transfer)}</span></span></div>
@@ -348,7 +363,7 @@ export default function Page() {
       </div>
 
       {err && <p className="err" role="alert">{err}</p>}
-      {notice && <p className={notice.ok ? 'ok-msg' : 'err'} role="status" style={{ marginBottom: 10 }}>{notice.text}</p>}
+      {notice && <p className={notice.ok ? 'ok-msg mb10' : 'err mb10'} role="status">{notice.text}</p>}
       <table className="cus-table col-table">
         <thead>
           <tr>
@@ -391,7 +406,7 @@ export default function Page() {
                   </button>
                 )}
               </td>
-              <td className="c-debt"><strong style={{ color: 'var(--ok)' }}>{vnd(r.amount)}</strong></td>
+              <td className="c-debt"><strong className="c-ok">{vnd(r.amount)}</strong></td>
               <td className="w-bill">{r.collection_photos?.length ? `${r.collection_photos.length} ảnh` : <span className="muted">—</span>}</td>
               <td className="c-act c-act3">
                 <div className="actions">

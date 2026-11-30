@@ -259,14 +259,14 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Trung tâm cảnh báo</h1>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <h1 className="page-title">Trung tâm cảnh báo</h1>
+        <div className="d-flex gap8">
           {isAdmin && <button className="btn btn-outline" onClick={() => setAssign({})}>+ Giao việc</button>}
           <button className="btn btn-outline" onClick={() => { loadAll(); loadTasks(); }} disabled={!data}>↻ Kiểm tra lại</button>
         </div>
       </div>
 
-      <div className="kpis" style={{ marginBottom: 14, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="kpis mb14 cols-4">
         <button type="button" className={`kpi kpi-btn ${fTone === 'err' ? 'on' : ''}`} onClick={() => { setTab('alerts'); setFTone(fTone === 'err' ? '' : 'err'); }}>
           <span className="kpi-icon tone-err"><span aria-hidden="true">!</span></span>
           <span className="kpi-text"><span className="kpi-label">Khẩn</span><span className="kpi-value">{data ? count('err') : '…'}</span><span className="kpi-sub">quá hạn, vượt mức</span></span>
@@ -285,7 +285,7 @@ export default function Page() {
         </button>
       </div>
 
-      <div className="seg" role="tablist" aria-label="Cảnh báo và việc" style={{ marginBottom: 14 }}>
+      <div className="seg mb14" role="tablist" aria-label="Cảnh báo và việc">
         <button type="button" role="tab" aria-selected={tab === 'alerts'} className={tab === 'alerts' ? 'on' : ''} onClick={() => setTab('alerts')}>Cảnh báo ({alerts.length})</button>
         <button type="button" role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>Việc của tôi ({myOpen.length})</button>
         {isAdmin && <button type="button" role="tab" aria-selected={tab === 'all'} className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>Tất cả việc đã giao</button>}
@@ -294,7 +294,7 @@ export default function Page() {
       {tab === 'alerts' && (
         !data ? <p className="muted">Đang kiểm tra số liệu các trang…</p> : (
           <>
-            {data.notes.map((n) => <p key={n} className="muted small" style={{ marginTop: 0 }}>{n}</p>)}
+            {data.notes.map((n) => <p key={n} className="muted small mt0">{n}</p>)}
             {!shown.length && <div className="card alert-empty"><strong>Không có việc nào cần xử lý.</strong><p className="muted">Mọi phiếu chi, công nợ, giấy tờ xe và nhiên liệu đều ổn.</p></div>}
             {GROUPS.map((g) => {
               const list = shown.filter((a) => a.group === g.id).sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'err' ? -1 : 1));
@@ -363,7 +363,9 @@ function TaskTable({ tasks, err, isAdmin, userId, reload, showAssignee }) {
   };
   const remove = async (t) => {
     if (!window.confirm(`Xoá việc ${taskCode(t.task_no)}?`)) return;
-    await supabase.from('tasks').delete().eq('id', t.id);
+    setMsg('');
+    const { data, error } = await supabase.from('tasks').delete().eq('id', t.id).select('id');
+    if (error || !data?.length) setMsg(`Không xoá được việc ${taskCode(t.task_no)}. Tài khoản này có thể không có quyền xoá.`);
     reload();
   };
 
@@ -410,7 +412,7 @@ function TaskTable({ tasks, err, isAdmin, userId, reload, showAssignee }) {
                       ? <span className="pill pill-ok" title={t.done_at ? `Xong lúc ${fmtDate(t.done_at)}` : ''}>Đã xong{t.done_by_name ? ` · ${t.done_by_name}` : ''}</span>
                       : <span className={`pill ${late ? 'pill-err' : 'pill-warn'}`}>Đang mở</span>}
                   </td>
-                  <td className="nowrap" style={{ textAlign: 'right' }}>
+                  <td className="nowrap ta-r">
                     {(isAdmin || t.assignee === userId) && (
                       <button type="button" className="btn btn-outline sm" disabled={busy === t.id} onClick={() => toggle(t)}>
                         {t.status === 'open' ? '✓ Đã xong' : 'Mở lại'}
@@ -421,7 +423,7 @@ function TaskTable({ tasks, err, isAdmin, userId, reload, showAssignee }) {
                 </tr>
               );
             })}
-            {!list.length && <tr><td colSpan={showAssignee ? 7 : 6} className="muted" style={{ textAlign: 'center', padding: 24 }}>Không có việc nào.</td></tr>}
+            {!list.length && <tr><td colSpan={showAssignee ? 7 : 6} className="muted ta-c p24">Không có việc nào.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -455,7 +457,7 @@ function AssignModal({ alert, people, onClose, onSaved }) {
 
   return (
     <Modal title="Giao việc" onClose={onClose} width={560}>
-      {alert.detail && <p className="muted small" style={{ marginTop: 0 }}>{alert.detail}</p>}
+      {alert.detail && <p className="muted small mt0">{alert.detail}</p>}
       <div className="field">
         <label htmlFor="t-title">Việc cần làm *</label>
         <input id="t-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} />

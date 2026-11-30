@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRole } from '../../../../components/staff/Role';
 import {
-  supabase, vnd, orderCode, stopCode, customerCode, collectionCode, customerTypes, methodLabel, fmtDate,
+  supabase, vnd, customerCode, collectionCode, customerTypes, methodLabel, fmtDate,
 } from '../../../../lib/supabase';
 import DateInput from '../../../../components/DateInput';
+import { customerLines } from '../../../../lib/collectionLines';
 
 const dmy = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 
@@ -38,16 +39,21 @@ export default function Page() {
     if (!id) return;
     (async () => {
       setLoading(true);
-      const cols = 'id, order_no, order_type, pickup, delivery, ship_date, fee, order_stops(customer_id, address, fee, stop_no)';
+      const cols = 'id, order_no, order_type, customer_id, pickup, delivery, ship_date, fee, order_stops(id, customer_id, address, fee, stop_no)';
       const [c, a, b, it, col] = await Promise.all([
         supabase.from('customers').select('*').eq('id', id).maybeSingle(),
         supabase.from('orders').select(cols).eq('customer_id', id),
         supabase.from('order_stops').select('order_id').eq('customer_id', id),
-        supabase.from('collection_items').select('order_id, amount, collection_id, collections!inner(customer_id)').eq('collections.customer_id', id),
+        supabase.from('collection_items').select('order_id, stop_id, amount, collection_id, collections!inner(customer_id)').eq('collections.customer_id', id),
         supabase.from('collections').select('id, collection_no, collected_on, amount, method, content').eq('customer_id', id).order('collected_on', { ascending: false }),
       ]);
       if (c.error || !c.data) {
         setErr(c.error ? 'Không tải được dữ liệu khách hàng.' : 'Không tìm thấy khách hàng này.');
+        setLoading(false);
+        return;
+      }
+      if (it.error) {
+        setErr(it.error.code === '42703' ? 'Chưa bật thu theo đơn con. Hãy chạy supabase/thu-theo-don-con.sql trên Supabase.' : 'Không tải được tiền đã thu của khách.');
         setLoading(false);
         return;
       }
@@ -57,33 +63,15 @@ export default function Page() {
       let multi = [];
       if (multiIds.length) multi = (await supabase.from('orders').select(cols).in('id', multiIds)).data || [];
 
-      // Tiền khách đã thanh toán cho từng đơn (theo các phiếu Thu có gán đơn)
-      const paidBy = {};
+      // Tiền khách đã thanh toán theo từng phiếu Thu (để tính phần chưa gán đơn)
       const allocByCollection = {};
       (it.data || []).forEach((x) => {
-        paidBy[x.order_id] = (paidBy[x.order_id] || 0) + Number(x.amount);
         allocByCollection[x.collection_id] = (allocByCollection[x.collection_id] || 0) + Number(x.amount);
       });
 
-      const rows = [...(a.data || []).filter((o) => o.order_type !== 'multi'), ...multi].map((o) => {
-        const isMulti = o.order_type === 'multi';
-        const mine = (o.order_stops || []).filter((s) => s.customer_id === id).sort((x, y) => x.stop_no - y.stop_no);
-        const fee = isMulti ? mine.reduce((s, x) => s + Number(x.fee), 0) : Number(o.fee);
-        const paid = paidBy[o.id] || 0;
-        return {
-          id: o.id,
-          order_no: o.order_no,
-          code: isMulti && mine.length ? mine.map((s) => stopCode(o.order_no, s.stop_no)).join(', ') : orderCode(o.order_no),
-          parent: orderCode(o.order_no),
-          multi: isMulti,
-          ship_date: o.ship_date,
-          route: isMulti ? `${o.pickup} → ${mine.map((s) => s.address).join('; ')}` : `${o.pickup} → ${o.delivery}`,
-          fee,
-          paid,
-          debt: fee - paid,
-        };
-      });
-      rows.sort((x, y) => (y.ship_date || '').localeCompare(x.ship_date || '') || y.order_no - x.order_no);
+      // Mỗi đơn con một dòng, đã thu tính riêng theo đơn con (docs/spec/thu-tien.md R8)
+      const rows = customerLines([...(a.data || []).filter((o) => o.order_type !== 'multi'), ...multi], id, it.data);
+      rows.sort((x, y) => (y.ship_date || '').localeCompare(x.ship_date || '') || y.order_no - x.order_no || x.code.localeCompare(y.code));
       setOrders(rows);
       setPayments((col.data || []).map((p) => ({ ...p, allocated: allocByCollection[p.id] || 0 })));
       setErr('');
@@ -110,7 +98,7 @@ export default function Page() {
   if (id === null || (err && !customer)) {
     return (
       <div className="card">
-        <p style={{ marginTop: 0 }}>{err || 'Chưa chọn khách hàng.'}</p>
+        <p className="mt0">{err || 'Chưa chọn khách hàng.'}</p>
         <Link href="/nhan-vien/khach-hang/" className="btn btn-primary">← Về danh sách khách hàng</Link>
       </div>
     );
@@ -123,13 +111,13 @@ export default function Page() {
           <Link href={`/nhan-vien/khach-hang/?edit=${customer.id}`} className="btn btn-outline cd-edit">Sửa thông tin khách hàng</Link>
         )}
         <div>
-          <Link href="/nhan-vien/khach-hang/" className="panel-link" style={{ marginBottom: 4 }}>← Danh sách khách hàng</Link>
+          <Link href="/nhan-vien/khach-hang/" className="panel-link mb4">← Danh sách khách hàng</Link>
           <h1 style={{ fontSize: '1.7rem', margin: '2px 0 4px' }}>
             {customer ? customer.name : '...'}
             {customer && <span className="cus-code" style={{ marginLeft: 10, verticalAlign: 'middle' }}>{customerCode(customer.customer_no)}</span>}
           </h1>
           {customer && (
-            <p className="muted" style={{ margin: 0 }}>
+            <p className="muted m0">
               <span className={`pill pill-type-${customer.type}`} style={{ marginRight: 8 }}>{customerTypes[customer.type]}</span>
               {[customer.phone, customer.email, customer.company, customer.tax_code && `MST ${customer.tax_code}`, customer.address].filter(Boolean).join(' · ')}
             </p>
@@ -137,10 +125,10 @@ export default function Page() {
         </div>
       </div>
 
-      <div className="kpis" style={{ marginBottom: 16, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="kpis mb16 cols-4">
         <div className="kpi"><span className="kpi-icon tone-navy"><span aria-hidden="true">#</span></span><span className="kpi-text"><span className="kpi-label">Tổng số đơn hàng</span><span className="kpi-value">{all.n}</span><span className="kpi-sub">{orders.filter((o) => o.debt > 0).length} đơn còn nợ</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-blue"><span aria-hidden="true">₫</span></span><span className="kpi-text"><span className="kpi-label">Tổng cước các đơn</span><span className="kpi-value">{vnd(all.fee)}</span></span></div>
-        <div className="kpi"><span className="kpi-icon tone-ok"><span aria-hidden="true">✓</span></span><span className="kpi-text"><span className="kpi-label">Đã thanh toán</span><span className="kpi-value" style={{ color: 'var(--ok)' }}>{vnd(all.paid)}</span><span className="kpi-sub">{payments.length} lần thu</span></span></div>
+        <div className="kpi"><span className="kpi-icon tone-ok"><span aria-hidden="true">✓</span></span><span className="kpi-text"><span className="kpi-label">Đã thanh toán</span><span className="kpi-value c-ok">{vnd(all.paid)}</span><span className="kpi-sub">{payments.length} lần thu</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-err"><span aria-hidden="true">!</span></span><span className="kpi-text"><span className="kpi-label">Công nợ còn lại</span><span className="kpi-value" style={{ color: all.debt > 0 ? 'var(--err)' : 'var(--muted)' }}>{vnd(all.debt)}</span></span></div>
       </div>
 
@@ -170,7 +158,7 @@ export default function Page() {
             {shown.map((o) => {
               const st = PAY[payState(o.fee, o.paid)];
               return (
-                <tr key={o.id}>
+                <tr key={o.key}>
                   <td>
                     <Link href={`/nhan-vien/don-hang/?q=${o.parent}`} className="code">{o.code}</Link>
                     {o.multi && <div className="muted small">thuộc {o.parent} (đơn nhiều điểm)</div>}
@@ -214,9 +202,9 @@ export default function Page() {
                 <td>{dmy(p.collected_on)}</td>
                 <td>{methodLabel[p.method]}</td>
                 <td className="cd-route">{p.content || <span className="muted">—</span>}</td>
-                <td className="num"><strong style={{ color: 'var(--ok)' }}>{vnd(p.amount)}</strong></td>
+                <td className="num"><strong className="c-ok">{vnd(p.amount)}</strong></td>
                 <td className="num">{vnd(p.allocated)}</td>
-                <td className="num">{Number(p.amount) - p.allocated > 0 ? <strong style={{ color: 'var(--gold)' }}>{vnd(Number(p.amount) - p.allocated)}</strong> : <span className="muted">—</span>}</td>
+                <td className="num">{Number(p.amount) - p.allocated > 0 ? <strong className="c-gold">{vnd(Number(p.amount) - p.allocated)}</strong> : <span className="muted">—</span>}</td>
               </tr>
             ))}
             {!loading && !payments.length && <tr><td colSpan={7} className="muted">Khách hàng này chưa có phiếu Thu nào.</td></tr>}

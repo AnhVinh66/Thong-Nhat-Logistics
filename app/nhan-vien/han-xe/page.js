@@ -97,17 +97,17 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Hồ sơ xe</h1>
+        <h1 className="page-title">Hồ sơ xe</h1>
       </div>
 
-      <div className="kpis" style={{ marginBottom: 14, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="kpis mb14 cols-4">
         <Kpi tone="err" icon="!" label={kind === 'doc' ? 'Giấy tờ quá hạn' : 'Bảo dưỡng quá hạn'} value={count('err')} sub={kind === 'doc' ? 'Đã hết hạn, cần gia hạn ngay' : 'Đã quá km hoặc quá tháng'} />
         <Kpi tone="warn" icon="⏱" label="Sắp đến hạn" value={count('warn')} sub={kind === 'doc' ? `Trong ${WARN_DAYS} ngày tới` : `Trong ${WARN_DAYS} ngày hoặc ${num0(WARN_KM)} km`} />
         <Kpi tone="navy" icon="?" label="Chưa nhập" value={count('muted')} sub={kind === 'doc' ? 'Loại giấy tờ chưa có hạn' : 'Chưa ghi lần làm gần nhất'} />
         <Kpi tone="ok" icon="✓" label="Còn hạn" value={count('ok')} sub={`Tổng ${vehicles?.length || 0} xe`} />
       </div>
 
-      <div className="seg" role="tablist" aria-label="Hồ sơ xe" style={{ marginBottom: 14 }}>
+      <div className="seg mb14" role="tablist" aria-label="Hồ sơ xe">
         {TABS.map((t) => (
           <button type="button" key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
         ))}
@@ -118,7 +118,7 @@ export default function Page() {
 
       {tab === 'due' && (
         <>
-          <label className="check-inline" style={{ marginBottom: 10 }}>
+          <label className="check-inline mb10">
             <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Hiện cả loại giấy tờ chưa nhập
           </label>
           <div className="table-wrap">
@@ -260,14 +260,16 @@ function DocModal({ at, docs, today, onClose, reload }) {
   }
   async function remove(d) {
     if (!window.confirm(`Xoá dòng hạn ${dmy(d.expires_on)}?`)) return;
-    await supabase.from('vehicle_docs').delete().eq('id', d.id);
+    setErr('');
+    const { data, error } = await supabase.from('vehicle_docs').delete().eq('id', d.id).select('id');
+    if (error || !data?.length) setErr('Không xoá được. Tài khoản này có thể không có quyền xoá hạn giấy tờ.');
     reload();
   }
 
   return (
     <Modal title={`${docLabel(kind)}: xe ${vehicle.plate}`} onClose={onClose} width={620}>
       {s.list.length > 0 && (
-        <div className="table-wrap" style={{ marginBottom: 14 }}>
+        <div className="table-wrap mb14">
           <table className="staff-table due-hist">
             <thead><tr><th>Số giấy</th><th>Ngày cấp</th><th>Hết hạn</th><th>Người nhập</th><th aria-label="Thao tác"></th></tr></thead>
             <tbody>
@@ -338,19 +340,21 @@ function LogModal({ at, logs, today, kmSince, onClose, reload }) {
   }
   async function remove(l) {
     if (!window.confirm(`Xoá lần bảo dưỡng ngày ${dmy(l.done_on)}?`)) return;
-    await supabase.from('maint_logs').delete().eq('id', l.id);
+    setErr('');
+    const { data, error } = await supabase.from('maint_logs').delete().eq('id', l.id).select('id');
+    if (error || !data?.length) setErr('Không xoá được. Tài khoản này có thể không có quyền xoá lần bảo dưỡng.');
     reload();
   }
 
   const cycle = [item.every_km && `${num0(item.every_km)} km`, item.every_months && `${item.every_months} tháng`].filter(Boolean).join(' hoặc ');
   return (
     <Modal title={`${item.name}: xe ${vehicle.plate}`} onClose={onClose} width={620}>
-      <p className="muted small" style={{ marginTop: 0 }}>
+      <p className="muted small mt0">
         Chu kỳ: {cycle}, cái nào đến trước.
         {s.last && <> Lần gần nhất {dmy(s.last.done_on)}{s.km != null && `, đã chạy ${num0(s.km)} km`}. {leftText(s)}.</>}
       </p>
       {s.list.length > 0 && (
-        <div className="table-wrap" style={{ marginBottom: 14 }}>
+        <div className="table-wrap mb14">
           <table className="staff-table due-hist">
             <thead><tr><th>Ngày làm</th><th className="num">Công-tơ-mét</th><th>Phiếu chi</th><th>Ghi chú</th><th aria-label="Thao tác"></th></tr></thead>
             <tbody>
@@ -423,7 +427,8 @@ function ItemsPanel({ items, reload }) {
   }
   async function remove(it) {
     if (!window.confirm(`Xoá hạng mục "${it.name}"? Các lần bảo dưỡng đã ghi của hạng mục này cũng bị xoá.`)) return;
-    await supabase.from('maint_items').delete().eq('id', it.id);
+    const { data, error } = await supabase.from('maint_items').delete().eq('id', it.id).select('id');
+    if (error || !data?.length) window.alert(`Không xoá được hạng mục "${it.name}". Tài khoản này có thể không có quyền xoá.`);
     reload();
   }
 
@@ -461,9 +466,9 @@ function ItemsPanel({ items, reload }) {
         <div className="field"><label htmlFor="it-name">Tên hạng mục</label><input id="it-name" value={f.name} onChange={set('name')} maxLength={100} placeholder="VD: Thay dầu máy" /></div>
         <div className="field"><label htmlFor="it-km">Chu kỳ theo km</label><input id="it-km" inputMode="numeric" value={f.every_km ? num0(+f.every_km) : ''} onChange={set('every_km')} placeholder="VD: 10.000" /></div>
         <div className="field"><label htmlFor="it-mo">Chu kỳ theo tháng</label><input id="it-mo" inputMode="numeric" value={f.every_months} onChange={set('every_months')} placeholder="VD: 6" /></div>
-        <p className="muted small" style={{ margin: 0 }}>Nhập một hoặc cả hai. Cái nào đến trước thì báo trước.</p>
+        <p className="muted small m0">Nhập một hoặc cả hai. Cái nào đến trước thì báo trước.</p>
         {err && <p className="err" role="alert">{err}</p>}
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="d-flex gap8">
           <button type="button" className="btn btn-outline" onClick={close}>Huỷ</button>
           <button className="btn btn-primary">{edit ? 'Lưu thay đổi' : 'Thêm'}</button>
         </div>

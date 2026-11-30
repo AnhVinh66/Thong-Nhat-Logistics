@@ -45,7 +45,7 @@ export default function Page() {
           <div className="install-intro card">
             <img src="/icons/tn-icon-192.png" alt="Biểu tượng app Thống Nhất" width="72" height="72" />
             <div>
-              <p style={{ margin: 0 }}>Địa chỉ trang đăng nhập:</p>
+              <p className="m0">Địa chỉ trang đăng nhập:</p>
               <p style={{ margin: '2px 0 10px', fontWeight: 800, wordBreak: 'break-all' }}><LoginUrl fallback={loginUrl} /></p>
               <Link href="/nhan-vien/" className="btn btn-primary">Mở trang đăng nhập</Link>
             </div>

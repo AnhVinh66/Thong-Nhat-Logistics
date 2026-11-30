@@ -40,7 +40,7 @@ export default function ChangePassword({ email, onClose }) {
     <Modal title="Đổi mật khẩu" onClose={onClose} width={460}>
       {done ? (
         <div className="form">
-          <p className="ok-msg" role="status" style={{ margin: 0 }}>Đã đổi mật khẩu. Lần đăng nhập sau hãy dùng mật khẩu mới.</p>
+          <p className="ok-msg m0" role="status">Đã đổi mật khẩu. Lần đăng nhập sau hãy dùng mật khẩu mới.</p>
           <div className="modal-actions"><button className="btn btn-primary" onClick={onClose}>Xong</button></div>
         </div>
       ) : (
@@ -58,7 +58,7 @@ export default function ChangePassword({ email, onClose }) {
             <input id="cp-new2" type={show ? 'text' : 'password'} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
           </div>
           <label className="check-inline"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Hiện mật khẩu</label>
-          {err && <p className="err" role="alert" style={{ margin: 0 }}>{err}</p>}
+          {err && <p className="err m0" role="alert">{err}</p>}
           <div className="modal-actions">
             <button type="button" className="btn btn-outline" onClick={onClose}>Huỷ</button>
             <button className="btn btn-primary" disabled={busy}>{busy ? 'Đang đổi...' : 'Đổi mật khẩu'}</button>

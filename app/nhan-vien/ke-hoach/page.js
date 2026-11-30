@@ -171,7 +171,7 @@ export default function Page() {
   if (err) {
     return (
       <>
-        <h1 style={{ fontSize: '1.8rem' }}>Kế hoạch chạy xe</h1>
+        <h1 className="fs-18">Kế hoạch chạy xe</h1>
         <p className="err" role="alert">{err}</p>
       </>
     );
@@ -180,7 +180,7 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Kế hoạch chạy xe</h1>
+        <h1 className="page-title">Kế hoạch chạy xe</h1>
         <div className="plan-nav">
           <button className="btn btn-outline" onClick={() => setMonday(addDays(monday, -7))} aria-label="Tuần trước">‹ Tuần trước</button>
           <strong className="plan-range">{dmy(monday)} – {dmy(addDays(monday, 6))}</strong>
@@ -188,11 +188,11 @@ export default function Page() {
           {!isThisWeek && <button className="btn btn-primary" onClick={() => setMonday(mondayOf(today))}>Tuần này</button>}
         </div>
       </div>
-      <p className="muted" style={{ marginTop: 0 }}>
+      <p className="muted mt0">
         {weekCount} chuyến trong tuần · {pending.length} đơn chưa xếp xe.
         {editPlan ? ' Bấm vào một chuyến để đổi xe, ngày, tài xế; dùng ▲ ▼ để đổi thứ tự trong cùng buổi (Sáng / Chiều / Tối).' : ' Bạn chỉ có quyền xem kế hoạch.'}
       </p>
-      {notice && <p className={notice.ok ? 'ok-msg' : 'err'} role="status" style={{ marginBottom: 10 }}>{notice.text}</p>}
+      {notice && <p className={notice.ok ? 'ok-msg mb10' : 'err mb10'} role="status">{notice.text}</p>}
 
       <div className="plan-wrap">
         <table className="plan-table">
@@ -380,7 +380,7 @@ export default function Page() {
             </div>
             {dlgErr && <p className="err" role="alert">{dlgErr}</p>}
             <div className="modal-actions">
-              {dlg.order?.plate && dlg.order?.ship_date && <button type="button" className="btn btn-danger" style={{ marginRight: 'auto' }} onClick={unassign} disabled={busy}>Bỏ xếp lịch</button>}
+              {dlg.order?.plate && dlg.order?.ship_date && <button type="button" className="btn btn-danger mr-auto" onClick={unassign} disabled={busy}>Bỏ xếp lịch</button>}
               <button type="button" className="btn btn-outline" onClick={() => setDlg(null)}>Huỷ</button>
               <button className="btn btn-primary" disabled={busy}>{busy ? 'Đang lưu...' : 'Lưu'}</button>
             </div>

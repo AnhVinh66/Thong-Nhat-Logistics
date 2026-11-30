@@ -62,7 +62,7 @@ export default function FeePopup({ label, value, onChange, idPrefix }) {
             className="money-big"
             autoFocus
           />
-          <p className="muted small" style={{ margin: 0 }}>Để trống nếu không phát sinh.</p>
+          <p className="muted small m0">Để trống nếu không phát sinh.</p>
           <div className="fee-actions">
             {has && <button type="button" className="btn btn-danger sm" onClick={() => { onChange(''); close(); }}>Xoá phí</button>}
             <button type="button" className="btn btn-primary sm" onClick={close}>Xong</button>

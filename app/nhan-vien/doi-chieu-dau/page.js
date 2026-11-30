@@ -128,7 +128,8 @@ export default function Page() {
   }
   async function undoCheck(key) {
     if (!window.confirm('Bỏ đánh dấu "Đã kiểm tra" cho dòng này?')) return;
-    await supabase.from('fuel_checks').delete().eq('key', key);
+    const { data, error } = await supabase.from('fuel_checks').delete().eq('key', key).select('key');
+    if (error || !data?.length) window.alert('Không bỏ đánh dấu được. Chỉ Admin và Kế toán được bỏ đánh dấu.');
     loadSide();
   }
 
@@ -146,7 +147,7 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Đối chiếu dầu</h1>
+        <h1 className="page-title">Đối chiếu dầu</h1>
       </div>
 
       <div className="period-bar">
@@ -166,12 +167,12 @@ export default function Page() {
           <option value={0}>Tất cả xe</option>
           {(cars || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <label className="check-inline" style={{ marginLeft: 'auto' }}>
+        <label className="check-inline ml-auto">
           <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Chỉ hiện dòng cần kiểm tra
         </label>
       </div>
 
-      <div className="kpis" style={{ marginBottom: 14, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="kpis mb14 cols-4">
         <div className="kpi"><span className="kpi-icon tone-warn"><span aria-hidden="true">⛽</span></span><span className="kpi-text"><span className="kpi-label">Tiền dầu theo phiếu chi</span><span className="kpi-value">{vnd(t.paid)}</span><span className="kpi-sub">{range.label}</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-navy"><span aria-hidden="true">L</span></span><span className="kpi-text"><span className="kpi-label">Lít hoá đơn / Lít cảm biến</span><span className="kpi-value">{num1(t.invoice)} / {num1(t.sensor)}</span><span className="kpi-sub">tổng các lần đổ trong kỳ</span></span></div>
         <div className="kpi"><span className={`kpi-icon ${t.diff > 0 ? 'tone-err' : 'tone-ok'}`}><span aria-hidden="true">±</span></span><span className="kpi-text"><span className="kpi-label">Chênh lệch (đã có phiếu)</span><span className={`kpi-value ${t.diff > 0 ? 'amt-out' : ''}`}>{signedLit(t.diff)}</span><span className="kpi-sub">khoảng {vnd(Math.abs(t.money))}</span></span></div>
@@ -345,7 +346,7 @@ function CheckModal({ row, onClose, save }) {
           onClose();
         }}
       >
-        <p style={{ margin: 0 }}>
+        <p className="m0">
           Xe <strong>{row.plate}</strong> · {row.status ? row.status.label : `Dầu tụt ${num1(row.litres)} lít`}
         </p>
         <div className="field">
