@@ -10,9 +10,14 @@ Giao diện và nội dung đều bằng tiếng Việt.
 npm run dev     # http://localhost:3000 (launch.json ở thư mục cha có cấu hình "web")
 npm run build   # xuất tĩnh vào out/
 node scripts/gen-dark-css.mjs   # chạy lại mỗi khi sửa màu trong app/globals.css
+npm test        # chạy test (Vitest) trong tests/
 ```
 
-Không có test hay lint. Kiểm tra bằng cách chạy `npm run build` và mở trang trong trình duyệt.
+Test chỉ bao phần tính toán thuần trong `lib/` (không gọi Supabase): `driver.js` (thưởng lái xe), `bank.js` (đọc sao kê, khớp khách), `period.js` (kỳ báo cáo), `vehicleDue.js` (hạn giấy tờ, bảo dưỡng), `fuelCheck.js` (đối chiếu dầu). Mỗi file một `tests/<ten>.test.js`.
+- Sửa một hàm trong `lib/` đã có test: chạy `npm test`, và thêm hoặc sửa test nếu đổi cách tính.
+- Thêm hàm tính tiền, tính ngày, tính số lượng mới: viết hàm thuần trong `lib/` và thêm test cho nó.
+- Giao diện không có test tự động: kiểm tra bằng `npm run build` và mở trang trong trình duyệt.
+- Không có lint.
 
 ## Quy tắc của chủ dự án
 
@@ -33,7 +38,7 @@ Không có test hay lint. Kiểm tra bằng cách chạy `npm run build` và m�
 - [ ] **Báo lỗi:** mọi lệnh gọi Supabase (đọc, thêm, sửa, xoá, upload) đều kiểm tra `error`. Khi lỗi thì hiện thông báo tiếng Việt cho người dùng (`Không lưu được: …`) và không cập nhật giao diện như thể đã thành công. Không để `catch {}` rỗng, trừ khi đọc/ghi `localStorage`.
 - [ ] **Kiểm tra dữ liệu nhập:** trường bắt buộc không được trống (dùng `.trim()`), số tiền và số lượng phải là số hợp lệ, ngày phải hợp lệ. Báo lỗi ngay trên form, không gửi lên database.
 - [ ] **Phân quyền:** nếu tính năng mới cần quyền, sửa cả `Role.js` và `roles.sql` (xem mục Phân quyền).
-- [ ] **Build:** `npm run build` chạy không lỗi.
+- [ ] **Test và build:** `npm test` đạt hết, `npm run build` chạy không lỗi.
 - [ ] **Kiểm tra trên trình duyệt:** mở trang trên giao diện máy tính và thử thao tác chính, cả trường hợp lỗi.
 - [ ] **Tài liệu:** có đổi database thì làm theo mục Database (file SQL mới, `schema.sql`, README). Có thêm mục CMS mới thì cập nhật mục Cấu trúc trong file này.
 
