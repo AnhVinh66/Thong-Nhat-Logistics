@@ -257,9 +257,9 @@ export default function CollectionForm({ onClose, onSaved, edit = null }) {
     for (const pid of removed) {
       const p = oldPhotos.find((x) => x.id === pid);
       if (!p) continue;
-      await supabase.storage.from(BILLS_BUCKET).remove([p.path]);
-      const d = await supabase.from('collection_photos').delete().eq('id', pid);
-      if (d.error) failed++;
+      const d = await supabase.from('collection_photos').delete().eq('id', pid).select('id');
+      if (d.error || !d.data?.length) failed++;
+      else await supabase.storage.from(BILLS_BUCKET).remove([p.path]);
     }
     for (const f of files) {
       const { blob, ext, type } = await compress(f.file);

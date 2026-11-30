@@ -11,7 +11,7 @@ import Modal from '../../../components/staff/Modal';
 import DateInput from '../../../components/DateInput';
 import { useRole } from '../../../components/staff/Role';
 import RowActions, { ViewBtn, DeleteBtn } from '../../../components/staff/RowActions';
-import DeliveryDocs, { removeDocFiles } from '../../../components/staff/DeliveryDocs';
+import DeliveryDocs, { docFilePaths, removeDocPaths } from '../../../components/staff/DeliveryDocs';
 
 const blankStop = { customer_id: '', address: '', cargo: '', weight: '', fee: '', toll_fee: '', parking_fee: '' };
 const blank = {
@@ -338,6 +338,7 @@ export default function Page() {
 
     let failed = false;
     let doneMsg = null;
+    let warnMsg = null;
     if (!editing.id) {
       const ins = await supabase.from('orders').insert(payload).select('id, order_no').single();
       if (ins.error) failed = true;
@@ -385,8 +386,13 @@ export default function Page() {
         const kept = withIds.map((x) => x.id).filter(Boolean);
         const removed = editing.oldStopIds.filter((id) => !kept.includes(id));
         if (removed.length) {
-          await removeDocFiles({ stopIds: removed });
-          await supabase.from('order_stops').delete().in('id', removed);
+          const paths = await docFilePaths({ stopIds: removed });
+          const d = await supabase.from('order_stops').delete().in('id', removed).select('id');
+          if (d.error || (d.data || []).length < removed.length) {
+            warnMsg = `Đã lưu ${orderCode(editing.order_no)}, nhưng chưa xoá được điểm trả đã bỏ. Vui lòng mở lại đơn và kiểm tra.`;
+          } else {
+            await removeDocPaths(paths);
+          }
         }
       }
     }
@@ -398,21 +404,24 @@ export default function Page() {
       );
     }
     setEditing(null);
-    if (doneMsg) setNotice({ ok: true, text: doneMsg });
+    if (warnMsg) setNotice({ ok: false, text: warnMsg });
+    else if (doneMsg) setNotice({ ok: true, text: doneMsg });
     load();
   }
 
   async function remove(r) {
     if (!window.confirm(`Xoá đơn hàng ${orderCode(r.order_no)} và toàn bộ ảnh chứng từ của đơn? Thao tác này không thể hoàn tác.`)) return;
-    await removeDocFiles({ orderId: r.id });
-    const { error } = await supabase.from('orders').delete().eq('id', r.id);
-    if (error) {
+    const paths = await docFilePaths({ orderId: r.id });
+    const { data, error } = await supabase.from('orders').delete().eq('id', r.id).select('id');
+    if (error || !data?.length) {
+      load();
       return window.alert(
-        error.code === '23503'
+        error?.code === '23503'
           ? 'Không xoá được: đơn hàng này đã có phiếu Thu. Hãy xoá phiếu Thu liên quan ở mục Thu tiền trước.'
-          : 'Không xoá được. Vui lòng thử lại.'
+          : 'Không xoá được đơn hàng. Tài khoản này có thể không có quyền xoá. Vui lòng thử lại.'
       );
     }
+    await removeDocPaths(paths);
     load();
   }
 
@@ -519,7 +528,7 @@ export default function Page() {
       {anyFilter && <p className="muted small" style={{ margin: '-4px 0 10px' }}>Đang lọc: {shown.length} / {rows.length} đơn hàng. Lọc thời gian theo ngày vận chuyển.</p>}
 
       {err && <p className="err" role="alert">{err}</p>}
-      {notice && <p className="ok-msg" role="status" style={{ marginBottom: 10 }}>{notice.text}</p>}
+      {notice && <p className={notice.ok ? 'ok-msg' : 'err'} role="status" style={{ marginBottom: 10 }}>{notice.text}</p>}
       <div className="table-wrap">
         <table className="fleet-table staff-table">
           <thead>

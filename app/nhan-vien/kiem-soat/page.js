@@ -79,9 +79,9 @@ function LockTab() {
   const unlock = async (m) => {
     if (!window.confirm(`Mở khoá ${monthLabel(m)}? Mọi người lại sửa được số liệu của tháng này. Việc mở khoá được ghi vào nhật ký.`)) return;
     setBusy(m);
-    const { error } = await supabase.from('period_locks').delete().eq('month', m);
+    const { data, error } = await supabase.from('period_locks').delete().eq('month', m).select('month');
     setBusy('');
-    if (error) setErr('Không mở khoá được.');
+    if (error || !data?.length) setErr(`Không mở khoá được ${monthLabel(m)}. Tài khoản này có thể không có quyền mở khoá.`);
     load();
   };
 

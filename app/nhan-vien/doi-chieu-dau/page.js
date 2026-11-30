@@ -128,7 +128,8 @@ export default function Page() {
   }
   async function undoCheck(key) {
     if (!window.confirm('Bỏ đánh dấu "Đã kiểm tra" cho dòng này?')) return;
-    await supabase.from('fuel_checks').delete().eq('key', key);
+    const { data, error } = await supabase.from('fuel_checks').delete().eq('key', key).select('key');
+    if (error || !data?.length) window.alert('Không bỏ đánh dấu được. Chỉ Admin và Kế toán được bỏ đánh dấu.');
     loadSide();
   }
 

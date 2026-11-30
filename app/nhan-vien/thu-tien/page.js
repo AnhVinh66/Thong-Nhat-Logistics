@@ -102,8 +102,9 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
 
   async function removePhoto(p) {
     if (!window.confirm('Xoá ảnh bill này?')) return;
-    await supabase.storage.from(BILLS_BUCKET).remove([p.path]);
-    await supabase.from('collection_photos').delete().eq('id', p.id);
+    const { data, error } = await supabase.from('collection_photos').delete().eq('id', p.id).select('id');
+    if (error || !data?.length) setMsg({ ok: false, text: 'Không xoá được ảnh bill. Tài khoản này có thể không có quyền xoá.' });
+    else await supabase.storage.from(BILLS_BUCKET).remove([p.path]);
     load();
     onChanged();
   }
@@ -312,9 +313,13 @@ export default function Page() {
   async function remove(r) {
     if (!window.confirm(`Xoá phiếu Thu ${collectionCode(r.collection_no)} (${vnd(r.amount)})? Công nợ của khách sẽ tăng lại tương ứng. Không thể hoàn tác.`)) return;
     const { data: ph } = await supabase.from('collection_photos').select('path').eq('collection_id', r.id);
+    const { data, error } = await supabase.from('collections').delete().eq('id', r.id).select('id');
+    if (error || !data?.length) {
+      load();
+      return window.alert(error?.code === 'P0001' ? error.message : 'Không xoá được phiếu Thu. Tài khoản này có thể không có quyền xoá. Vui lòng thử lại.');
+    }
+    // Chỉ xoá ảnh bill sau khi đã xoá phiếu thành công, để xoá lỗi thì ảnh vẫn còn
     if (ph?.length) await supabase.storage.from(BILLS_BUCKET).remove(ph.map((p) => p.path));
-    const { error } = await supabase.from('collections').delete().eq('id', r.id);
-    if (error) return window.alert('Không xoá được. Vui lòng thử lại.');
     load();
   }
 

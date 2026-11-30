@@ -206,13 +206,14 @@ export default function Page() {
 
   async function remove(r) {
     if (!window.confirm(`Xoá khách hàng "${r.name}"? Thao tác này không thể hoàn tác.`)) return;
-    const { error } = await supabase.from('customers').delete().eq('id', r.id);
-    if (error) {
+    const { data, error } = await supabase.from('customers').delete().eq('id', r.id).select('id');
+    if (error || !data?.length) {
       window.alert(
-        error.code === '23503'
+        error?.code === '23503'
           ? 'Không thể xoá: khách hàng này còn đơn hàng. Hãy xoá hoặc chuyển các đơn hàng trước.'
-          : 'Không xoá được. Vui lòng thử lại.'
+          : 'Không xoá được khách hàng. Tài khoản này có thể không có quyền xoá. Vui lòng thử lại.'
       );
+      load();
       return;
     }
     load();

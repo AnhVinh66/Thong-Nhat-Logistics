@@ -363,7 +363,9 @@ function TaskTable({ tasks, err, isAdmin, userId, reload, showAssignee }) {
   };
   const remove = async (t) => {
     if (!window.confirm(`Xoá việc ${taskCode(t.task_no)}?`)) return;
-    await supabase.from('tasks').delete().eq('id', t.id);
+    setMsg('');
+    const { data, error } = await supabase.from('tasks').delete().eq('id', t.id).select('id');
+    if (error || !data?.length) setMsg(`Không xoá được việc ${taskCode(t.task_no)}. Tài khoản này có thể không có quyền xoá.`);
     reload();
   };
 

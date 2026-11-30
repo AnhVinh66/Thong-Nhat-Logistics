@@ -70,8 +70,11 @@ export default function Page() {
       ? `Xoá tài khoản ${b.bank_name} ${b.account_number} và TOÀN BỘ ${commas(n)} giao dịch của tài khoản này? Không thể hoàn tác.`
       : `Xoá tài khoản ${b.bank_name} ${b.account_number}?`;
     if (!window.confirm(msg)) return;
-    const { error } = await supabase.from('bank_accounts').delete().eq('id', b.id);
-    if (error) return window.alert('Không xoá được. Vui lòng thử lại.');
+    const { data, error } = await supabase.from('bank_accounts').delete().eq('id', b.id).select('id');
+    if (error || !data?.length) {
+      load();
+      return window.alert('Không xoá được tài khoản ngân hàng. Tài khoản đăng nhập này có thể không có quyền xoá. Vui lòng thử lại.');
+    }
     load();
   }
 

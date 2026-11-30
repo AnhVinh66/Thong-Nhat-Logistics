@@ -260,7 +260,9 @@ function DocModal({ at, docs, today, onClose, reload }) {
   }
   async function remove(d) {
     if (!window.confirm(`Xoá dòng hạn ${dmy(d.expires_on)}?`)) return;
-    await supabase.from('vehicle_docs').delete().eq('id', d.id);
+    setErr('');
+    const { data, error } = await supabase.from('vehicle_docs').delete().eq('id', d.id).select('id');
+    if (error || !data?.length) setErr('Không xoá được. Tài khoản này có thể không có quyền xoá hạn giấy tờ.');
     reload();
   }
 
@@ -338,7 +340,9 @@ function LogModal({ at, logs, today, kmSince, onClose, reload }) {
   }
   async function remove(l) {
     if (!window.confirm(`Xoá lần bảo dưỡng ngày ${dmy(l.done_on)}?`)) return;
-    await supabase.from('maint_logs').delete().eq('id', l.id);
+    setErr('');
+    const { data, error } = await supabase.from('maint_logs').delete().eq('id', l.id).select('id');
+    if (error || !data?.length) setErr('Không xoá được. Tài khoản này có thể không có quyền xoá lần bảo dưỡng.');
     reload();
   }
 
@@ -423,7 +427,8 @@ function ItemsPanel({ items, reload }) {
   }
   async function remove(it) {
     if (!window.confirm(`Xoá hạng mục "${it.name}"? Các lần bảo dưỡng đã ghi của hạng mục này cũng bị xoá.`)) return;
-    await supabase.from('maint_items').delete().eq('id', it.id);
+    const { data, error } = await supabase.from('maint_items').delete().eq('id', it.id).select('id');
+    if (error || !data?.length) window.alert(`Không xoá được hạng mục "${it.name}". Tài khoản này có thể không có quyền xoá.`);
     reload();
   }
 
