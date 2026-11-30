@@ -1546,3 +1546,40 @@ span.viz-key.viz-cost, i.viz-key.viz-cost { background: var(--viz-cost); }
 /* Mọi bảng dữ liệu giãn hết bề ngang khung chứa, kể cả bảng ít cột (Lãi lỗ, Khoá sổ, bảng trong thẻ Bảng điều hành).
    Độ ưu tiên bằng 0 nên bảng cố ý đặt độ rộng riêng (bảng nhập Khấu hao, lãi vay: width auto) vẫn giữ nguyên. */
 :where(.admin) :where(table.staff-table) { width: 100%; }
+
+/* ---------- Class tiện ích thay cho style viết trực tiếp (style={{…}}) ----------
+   Dùng các class này thay vì style={{…}} (xem CLAUDE.md, mục Giao diện CMS).
+   Có !important để giữ đúng như style viết trực tiếp trước đây (luôn thắng các quy tắc khác).
+   m-t8 / m-t6 / m-x12 đặt cả 4 phía (giống margin: '8px 0 0', '6px 0 0', '0 12px'). */
+.page-title { font-size: 1.8rem !important; margin: 0 !important; }
+.fs-18 { font-size: 1.8rem !important; }
+.fs-14 { font-size: 1.4rem !important; }
+.m0 { margin: 0 !important; }
+.mt0 { margin-top: 0 !important; }
+.mt16 { margin-top: 16px !important; }
+.mt18 { margin-top: 18px !important; }
+.mb4 { margin-bottom: 4px !important; }
+.mb10 { margin-bottom: 10px !important; }
+.mb14 { margin-bottom: 14px !important; }
+.mb16 { margin-bottom: 16px !important; }
+.m-t6 { margin: 6px 0 0 !important; }
+.m-t8 { margin: 8px 0 0 !important; }
+.m-x12 { margin: 0 12px !important; }
+.ml-auto { margin-left: auto !important; }
+.mr-auto { margin-right: auto !important; }
+.p24 { padding: 24px !important; }
+.ta-c { text-align: center !important; }
+.ta-r { text-align: right !important; }
+.ws-nowrap { white-space: nowrap !important; }
+.d-block { display: block !important; }
+.d-flex { display: flex !important; }
+.d-grid { display: grid !important; }
+.gap8 { gap: 8px !important; }
+.gap12 { gap: 12px !important; }
+.gap18 { gap: 18px !important; }
+.jc-start { justify-content: flex-start !important; }
+.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.c-ok { color: var(--ok) !important; }
+.c-err { color: var(--err) !important; }
+.c-muted { color: var(--muted) !important; }
+.c-gold { color: var(--gold) !important; }

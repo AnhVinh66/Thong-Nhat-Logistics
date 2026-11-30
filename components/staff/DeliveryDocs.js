@@ -100,7 +100,7 @@ function KindSection({ kind, photos, urls, busy, onUpload, onDelete, readOnly })
           ))}
         </ul>
       ) : (
-        <p className="muted small" style={{ margin: 0 }}>Chưa có ảnh.</p>
+        <p className="muted small m0">Chưa có ảnh.</p>
       )}
     </section>
   );
@@ -177,7 +177,7 @@ export default function DeliveryDocs({ orderId, stopId, title, onClose, onChange
       {loading && !photos.length ? (
         <p className="muted">Đang tải...</p>
       ) : (
-        <div style={{ display: 'grid', gap: 18 }}>
+        <div className="d-grid gap18">
           {docKinds.map((k) => (
             <KindSection
               key={k.id}
@@ -192,7 +192,7 @@ export default function DeliveryDocs({ orderId, stopId, title, onClose, onChange
           ))}
         </div>
       )}
-      <div className="modal-actions" style={{ marginTop: 18 }}>
+      <div className="modal-actions mt18">
         <button type="button" className="btn btn-outline" onClick={onClose}>Đóng</button>
       </div>
     </Modal>

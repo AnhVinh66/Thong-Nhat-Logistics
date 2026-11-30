@@ -328,7 +328,7 @@ export default function OrderForm({ row, customers, vehicles, pickups, setPickup
         <div>
           <p style={{ margin: '0 0 6px', fontWeight: 600 }}>Kiểu đơn hàng</p>
           {editing.id ? (
-            <p style={{ margin: 0 }}><span className="tag">{multi ? 'Trả hàng nhiều điểm' : 'Trả hàng 1 điểm'}</span></p>
+            <p className="m0"><span className="tag">{multi ? 'Trả hàng nhiều điểm' : 'Trả hàng 1 điểm'}</span></p>
           ) : (
             <div className="seg" role="radiogroup" aria-label="Kiểu đơn hàng">
               {[['single', 'Trả hàng 1 điểm'], ['multi', 'Trả hàng nhiều điểm']].map(([v, label]) => (
@@ -413,7 +413,7 @@ export default function OrderForm({ row, customers, vehicles, pickups, setPickup
         {multi && (
           <>
             <div className="stops-head">
-              <h3 style={{ margin: 0 }}>Các điểm trả hàng ({editing.stops.length})</h3>
+              <h3 className="m0">Các điểm trả hàng ({editing.stops.length})</h3>
             </div>
             {editing.stops.map((st, i) => (
               <fieldset className="stop-card" key={i}>
@@ -429,7 +429,7 @@ export default function OrderForm({ row, customers, vehicles, pickups, setPickup
                   <label htmlFor={`s-addr-${i}`}>Địa chỉ trả hàng *</label>
                   <input id={`s-addr-${i}`} value={st.address} onChange={setStop(i, 'address')} />
                 </div>
-                <div className="grid-3" style={{ gap: 12 }}>
+                <div className="grid-3 gap12">
                   <div className="field"><label htmlFor={`s-cargo-${i}`}>Loại hàng</label><input id={`s-cargo-${i}`} value={st.cargo} onChange={setStop(i, 'cargo')} /></div>
                   <div className="field"><label htmlFor={`s-w-${i}`}>Khối lượng</label><input id={`s-w-${i}`} value={st.weight} onChange={setStop(i, 'weight')} placeholder="VD: 2 tấn" /></div>
                   <div className="field"><label htmlFor={`s-fee-${i}`}>Cước phí (đồng) *</label><MoneyInput id={`s-fee-${i}`} value={st.fee} onChange={setStopVal(i, 'fee')} placeholder="VD: 3,500,000" /></div>
@@ -447,7 +447,7 @@ export default function OrderForm({ row, customers, vehicles, pickups, setPickup
               </fieldset>
             ))}
             <button type="button" className="btn btn-outline" onClick={addStop}>+ Thêm điểm</button>
-            <p style={{ margin: 0 }}>Tổng cước cả đơn: <strong>{vnd(liveTotal)}</strong></p>
+            <p className="m0">Tổng cước cả đơn: <strong>{vnd(liveTotal)}</strong></p>
           </>
         )}
 

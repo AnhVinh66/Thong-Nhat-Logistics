@@ -98,7 +98,7 @@ export default function Page() {
   if (id === null || (err && !customer)) {
     return (
       <div className="card">
-        <p style={{ marginTop: 0 }}>{err || 'Chưa chọn khách hàng.'}</p>
+        <p className="mt0">{err || 'Chưa chọn khách hàng.'}</p>
         <Link href="/nhan-vien/khach-hang/" className="btn btn-primary">← Về danh sách khách hàng</Link>
       </div>
     );
@@ -111,13 +111,13 @@ export default function Page() {
           <Link href={`/nhan-vien/khach-hang/?edit=${customer.id}`} className="btn btn-outline cd-edit">Sửa thông tin khách hàng</Link>
         )}
         <div>
-          <Link href="/nhan-vien/khach-hang/" className="panel-link" style={{ marginBottom: 4 }}>← Danh sách khách hàng</Link>
+          <Link href="/nhan-vien/khach-hang/" className="panel-link mb4">← Danh sách khách hàng</Link>
           <h1 style={{ fontSize: '1.7rem', margin: '2px 0 4px' }}>
             {customer ? customer.name : '...'}
             {customer && <span className="cus-code" style={{ marginLeft: 10, verticalAlign: 'middle' }}>{customerCode(customer.customer_no)}</span>}
           </h1>
           {customer && (
-            <p className="muted" style={{ margin: 0 }}>
+            <p className="muted m0">
               <span className={`pill pill-type-${customer.type}`} style={{ marginRight: 8 }}>{customerTypes[customer.type]}</span>
               {[customer.phone, customer.email, customer.company, customer.tax_code && `MST ${customer.tax_code}`, customer.address].filter(Boolean).join(' · ')}
             </p>
@@ -125,10 +125,10 @@ export default function Page() {
         </div>
       </div>
 
-      <div className="kpis" style={{ marginBottom: 16, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="kpis mb16 cols-4">
         <div className="kpi"><span className="kpi-icon tone-navy"><span aria-hidden="true">#</span></span><span className="kpi-text"><span className="kpi-label">Tổng số đơn hàng</span><span className="kpi-value">{all.n}</span><span className="kpi-sub">{orders.filter((o) => o.debt > 0).length} đơn còn nợ</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-blue"><span aria-hidden="true">₫</span></span><span className="kpi-text"><span className="kpi-label">Tổng cước các đơn</span><span className="kpi-value">{vnd(all.fee)}</span></span></div>
-        <div className="kpi"><span className="kpi-icon tone-ok"><span aria-hidden="true">✓</span></span><span className="kpi-text"><span className="kpi-label">Đã thanh toán</span><span className="kpi-value" style={{ color: 'var(--ok)' }}>{vnd(all.paid)}</span><span className="kpi-sub">{payments.length} lần thu</span></span></div>
+        <div className="kpi"><span className="kpi-icon tone-ok"><span aria-hidden="true">✓</span></span><span className="kpi-text"><span className="kpi-label">Đã thanh toán</span><span className="kpi-value c-ok">{vnd(all.paid)}</span><span className="kpi-sub">{payments.length} lần thu</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-err"><span aria-hidden="true">!</span></span><span className="kpi-text"><span className="kpi-label">Công nợ còn lại</span><span className="kpi-value" style={{ color: all.debt > 0 ? 'var(--err)' : 'var(--muted)' }}>{vnd(all.debt)}</span></span></div>
       </div>
 
@@ -202,9 +202,9 @@ export default function Page() {
                 <td>{dmy(p.collected_on)}</td>
                 <td>{methodLabel[p.method]}</td>
                 <td className="cd-route">{p.content || <span className="muted">—</span>}</td>
-                <td className="num"><strong style={{ color: 'var(--ok)' }}>{vnd(p.amount)}</strong></td>
+                <td className="num"><strong className="c-ok">{vnd(p.amount)}</strong></td>
                 <td className="num">{vnd(p.allocated)}</td>
-                <td className="num">{Number(p.amount) - p.allocated > 0 ? <strong style={{ color: 'var(--gold)' }}>{vnd(Number(p.amount) - p.allocated)}</strong> : <span className="muted">—</span>}</td>
+                <td className="num">{Number(p.amount) - p.allocated > 0 ? <strong className="c-gold">{vnd(Number(p.amount) - p.allocated)}</strong> : <span className="muted">—</span>}</td>
               </tr>
             ))}
             {!loading && !payments.length && <tr><td colSpan={7} className="muted">Khách hàng này chưa có phiếu Thu nào.</td></tr>}

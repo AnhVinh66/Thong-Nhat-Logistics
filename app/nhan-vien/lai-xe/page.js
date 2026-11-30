@@ -82,7 +82,7 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Lái xe</h1>
+        <h1 className="page-title">Lái xe</h1>
       </div>
 
       <div className="period-bar">
@@ -100,11 +100,11 @@ export default function Page() {
         <strong className="period-label">{range.label}</strong>
       </div>
 
-      <div className="kpis" style={{ marginBottom: 14, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="kpis mb14 cols-4">
         <div className="kpi"><span className="kpi-text"><span className="kpi-label">Tổng số đơn hàng</span><span className="kpi-value">{sum.n}</span><span className="kpi-sub">{range.label}</span></span></div>
         <div className="kpi"><span className="kpi-text"><span className="kpi-label">Tổng doanh thu</span><span className="kpi-value">{vnd(sum.total)}</span><span className="kpi-sub">mọi đơn đã giao cho lái xe</span></span></div>
-        <div className="kpi"><span className="kpi-text"><span className="kpi-label">Doanh thu đơn hoàn thành</span><span className="kpi-value" style={{ color: 'var(--ok)' }}>{vnd(sum.done)}</span><span className="kpi-sub">dùng để tính thưởng</span></span></div>
-        <div className="kpi"><span className="kpi-text"><span className="kpi-label">Tổng thưởng doanh số</span><span className="kpi-value" style={{ color: 'var(--gold)' }}>{vnd(sum.bonus)}</span><span className="kpi-sub">cộng thưởng từng ngày</span></span></div>
+        <div className="kpi"><span className="kpi-text"><span className="kpi-label">Doanh thu đơn hoàn thành</span><span className="kpi-value c-ok">{vnd(sum.done)}</span><span className="kpi-sub">dùng để tính thưởng</span></span></div>
+        <div className="kpi"><span className="kpi-text"><span className="kpi-label">Tổng thưởng doanh số</span><span className="kpi-value c-gold">{vnd(sum.bonus)}</span><span className="kpi-sub">cộng thưởng từng ngày</span></span></div>
       </div>
 
       <div className="bonus-rules">
@@ -164,7 +164,7 @@ export default function Page() {
                           ))}
                         </tbody>
                       </table>
-                      <p className="muted small" style={{ margin: '6px 0 0' }}>Mã đơn màu xanh: đã Hoàn thành; vàng: đơn nhiều điểm mới xong một phần; xám: chưa hoàn thành (chưa tính thưởng).</p>
+                      <p className="muted small m-t6">Mã đơn màu xanh: đã Hoàn thành; vàng: đơn nhiều điểm mới xong một phần; xám: chưa hoàn thành (chưa tính thưởng).</p>
                     </td>
                   </tr>
                 )}

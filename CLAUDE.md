@@ -81,7 +81,8 @@ Quyền được kiểm tra ở 2 nơi: giao diện (`components/staff/Role.js`)
   - thẻ số liệu: `kpis` > `kpi` (`kpi-icon`, `kpi-label`, `kpi-value`, `kpi-sub`)
   - chữ phụ: `muted`, `small`; nhãn: `pill`; đầu trang: `staff-head`; chọn kỳ: `period-bar`, `seg`
 - **Làm theo trang mẫu:** trước khi làm trang hay form mới, tìm một trang CMS đã có cùng kiểu (danh sách + form sửa, trang chi tiết, trang báo cáo) và làm theo cấu trúc, class của trang đó.
-- **Không viết style trực tiếp** (`style={{…}}`) và không đặt class mới khi đã có class tương đương. Nếu thật sự cần kiểu mới, hỏi chủ dự án trước. Khi được đồng ý thì thêm vào `globals.css` (trong `.admin`) rồi chạy lại `gen-dark-css.mjs`.
+- **Class tiện ích** (cuối `globals.css`, có `!important` để thay đúng style viết trực tiếp): tiêu đề trang `page-title`; cỡ chữ `fs-18`, `fs-14`; khoảng cách `m0`, `mt0`, `mt16`, `mt18`, `mb4`, `mb10`, `mb14`, `mb16`, `m-t6`, `m-t8`, `m-x12` (3 class cuối đặt cả 4 phía), `ml-auto`, `mr-auto`, `p24`; căn `ta-c`, `ta-r`, `jc-start`; hiển thị `d-block`, `d-flex`, `d-grid`, `gap8`, `gap12`, `gap18`, `cols-4` (lưới 4 cột), `ws-nowrap`; màu chữ `c-ok`, `c-err`, `c-muted`, `c-gold`.
+- **Không viết style trực tiếp** (`style={{…}}`) và không đặt class mới khi đã có class tương đương. Giá trị thay đổi theo dữ liệu thì đổi class theo điều kiện (`className={x ? 'c-gold' : 'c-muted'}`); chỉ dùng `style` khi giá trị là số tính ra (độ rộng thanh %, toạ độ). Còn khoảng 60 chỗ `style={{…}}` cũ chỉ dùng một lần: sửa tới file nào thì đổi sang class. Nếu thật sự cần kiểu mới, hỏi chủ dự án trước. Khi được đồng ý thì thêm vào `globals.css` (trong `.admin`) rồi chạy lại `gen-dark-css.mjs`.
 - **Khi sửa một file đã có `style={{…}}`:** nếu tiện thì chuyển các style đó sang class trong `globals.css`.
 
 ## Tiết kiệm token

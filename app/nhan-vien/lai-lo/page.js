@@ -64,9 +64,9 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Lãi lỗ theo xe</h1>
+        <h1 className="page-title">Lãi lỗ theo xe</h1>
       </div>
-      <div className="seg" role="tablist" aria-label="Lãi lỗ theo xe" style={{ marginBottom: 14 }}>
+      <div className="seg mb14" role="tablist" aria-label="Lãi lỗ theo xe">
         {TABS.map((t) => (
           <button type="button" key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
         ))}
@@ -149,12 +149,12 @@ function ProfitTab({ vehicles, openDep }) {
           <option value="">Tất cả xe</option>
           {vehicles.map((v) => <option key={v.id} value={v.id}>{v.plate}</option>)}
         </select>
-        <label className="check-inline" style={{ marginLeft: 'auto' }}>
+        <label className="check-inline ml-auto">
           <input type="checkbox" checked={pending} onChange={(e) => setPending(e.target.checked)} /> Tính cả phiếu chi chờ duyệt
         </label>
       </div>
 
-      <div className="kpis" style={{ marginBottom: 14, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="kpis mb14 cols-4">
         <div className="kpi"><span className="kpi-icon tone-ok"><span aria-hidden="true">₫</span></span><span className="kpi-text"><span className="kpi-label">Doanh thu</span><span className="kpi-value">{vnd(total.revenue)}</span><span className="kpi-sub">{total.order_count} đơn hàng</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-warn"><span aria-hidden="true">−</span></span><span className="kpi-text"><span className="kpi-label">Tổng chi phí</span><span className="kpi-value">{vnd(total.cost)}</span><span className="kpi-sub">nhiên liệu, BOT, bảo dưỡng, khấu hao, lãi vay</span></span></div>
         <div className="kpi"><span className={`kpi-icon ${total.profit < 0 ? 'tone-err' : 'tone-ok'}`}><span aria-hidden="true">=</span></span><span className="kpi-text"><span className="kpi-label">{total.profit < 0 ? 'Lỗ' : 'Lãi'}</span><span className={`kpi-value ${total.profit < 0 ? 'amt-out' : 'amt-in'}`}>{signed(total.profit)}</span><span className="kpi-sub">{plate ? `xe ${plate}` : `${lines.length} xe`} · {range.label}</span></span></div>
@@ -163,7 +163,7 @@ function ProfitTab({ vehicles, openDep }) {
 
       {err && <p className="err" role="alert">{err}</p>}
       {!err && missing.length > 0 && (
-        <p className="muted small" style={{ marginTop: 0 }}>
+        <p className="muted small mt0">
           Còn {missing.length} tháng chưa nhập khấu hao trong kỳ này, nên lãi đang cao hơn thực tế.{' '}
           <button type="button" className="link-btn" onClick={openDep}>Nhập khấu hao</button>
         </p>

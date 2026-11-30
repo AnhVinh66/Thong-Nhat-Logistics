@@ -50,16 +50,16 @@ function Assign({ txn, customers, onClose, onSaved }) {
   return (
     <Modal title="Gán khách hàng cho giao dịch" onClose={onClose} width={560}>
       <div className="form">
-        <p className="muted" style={{ margin: 0 }}>{txn.description || '(không có nội dung)'}</p>
+        <p className="muted m0">{txn.description || '(không có nội dung)'}</p>
         <div className="field">
           <label htmlFor="as-cus">Khách hàng (chọn trong danh sách hoặc nhập mã KH)</label>
           <input id="as-cus" list="as-list" value={text} onChange={(e) => setText(e.target.value)} placeholder="VD: KH0003" autoComplete="off" />
           <datalist id="as-list">{customers.map((c) => <option key={c.id} value={labelOf(c)} />)}</datalist>
-          {chosen ? <p className="ok-msg" style={{ margin: 0 }}>✓ {labelOf(chosen)}</p> : text.trim() ? <p className="muted small" style={{ margin: 0 }}>Chưa chọn được khách hàng.</p> : null}
+          {chosen ? <p className="ok-msg m0">✓ {labelOf(chosen)}</p> : text.trim() ? <p className="muted small m0">Chưa chọn được khách hàng.</p> : null}
         </div>
         {err && <p className="err" role="alert">{err}</p>}
         <div className="modal-actions">
-          {current && <button type="button" className="btn btn-danger" style={{ marginRight: 'auto' }} disabled={busy} onClick={() => save(null)}>Bỏ khớp</button>}
+          {current && <button type="button" className="btn btn-danger mr-auto" disabled={busy} onClick={() => save(null)}>Bỏ khớp</button>}
           <button type="button" className="btn btn-outline" onClick={onClose}>Huỷ</button>
           <button type="button" className="btn btn-primary" disabled={busy || !chosen} onClick={() => save(chosen.id)}>Lưu</button>
         </div>
@@ -175,7 +175,7 @@ export default function Page() {
 
   if (bankId === null || err === 'Không tìm thấy tài khoản ngân hàng này.') {
     return (
-      <div className="card"><p style={{ marginTop: 0 }}>{err || 'Chưa chọn tài khoản ngân hàng.'}</p>
+      <div className="card"><p className="mt0">{err || 'Chưa chọn tài khoản ngân hàng.'}</p>
         <Link href="/nhan-vien/ngan-hang/" className="btn btn-primary">← Về danh sách ngân hàng</Link></div>
     );
   }
@@ -184,9 +184,9 @@ export default function Page() {
     <>
       <div className="bk-head">
         <div>
-          <Link href="/nhan-vien/ngan-hang/" className="panel-link" style={{ marginBottom: 4 }}>← Danh sách ngân hàng</Link>
+          <Link href="/nhan-vien/ngan-hang/" className="panel-link mb4">← Danh sách ngân hàng</Link>
           <h1 style={{ fontSize: '1.7rem', margin: '2px 0 0' }}>{bank ? bank.bank_name : '...'} <span className="bank-acc big">{bank?.account_number}</span></h1>
-          <p className="muted" style={{ margin: 0 }}>{bank?.account_name}</p>
+          <p className="muted m0">{bank?.account_name}</p>
         </div>
         <div className="dash-actions">
           {bank && <Link href={`/nhan-vien/ngan-hang/?edit=${bank.id}`} className="btn btn-outline">Sửa tài khoản</Link>}
@@ -195,10 +195,10 @@ export default function Page() {
         </div>
       </div>
 
-      <div className="kpis" style={{ marginBottom: 16 }}>
+      <div className="kpis mb16">
         <div className="kpi"><span className="kpi-icon tone-navy"><Icon name="money" size={22} /></span><span className="kpi-text"><span className="kpi-label">Số dư gần nhất</span><span className="kpi-value">{balance === null ? '—' : commas(balance)}</span><span className="kpi-sub">VNĐ</span></span></div>
-        <div className="kpi"><span className="kpi-icon tone-ok"><span aria-hidden="true">+</span></span><span className="kpi-text"><span className="kpi-label">Tổng tiền vào</span><span className="kpi-value" style={{ color: 'var(--ok)' }}>{commas(totals?.total_in || 0)}</span><span className="kpi-sub">theo bộ lọc</span></span></div>
-        <div className="kpi"><span className="kpi-icon tone-err"><span aria-hidden="true">−</span></span><span className="kpi-text"><span className="kpi-label">Tổng tiền ra</span><span className="kpi-value" style={{ color: 'var(--err)' }}>{commas(totals?.total_out || 0)}</span><span className="kpi-sub">theo bộ lọc</span></span></div>
+        <div className="kpi"><span className="kpi-icon tone-ok"><span aria-hidden="true">+</span></span><span className="kpi-text"><span className="kpi-label">Tổng tiền vào</span><span className="kpi-value c-ok">{commas(totals?.total_in || 0)}</span><span className="kpi-sub">theo bộ lọc</span></span></div>
+        <div className="kpi"><span className="kpi-icon tone-err"><span aria-hidden="true">−</span></span><span className="kpi-text"><span className="kpi-label">Tổng tiền ra</span><span className="kpi-value c-err">{commas(totals?.total_out || 0)}</span><span className="kpi-sub">theo bộ lọc</span></span></div>
       </div>
 
       <div className="toolbar">
@@ -289,7 +289,7 @@ export default function Page() {
         <span className="muted small">{commas(count)} giao dịch</span>
         <div>
           <button className="btn btn-outline sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>‹ Trước</button>
-          <span className="small" style={{ margin: '0 12px' }}>Trang {page + 1} / {pages}</span>
+          <span className="small m-x12">Trang {page + 1} / {pages}</span>
           <button className="btn btn-outline sm" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Sau ›</button>
         </div>
       </div>

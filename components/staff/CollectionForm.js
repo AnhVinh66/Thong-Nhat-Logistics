@@ -275,7 +275,7 @@ export default function CollectionForm({ onClose, onSaved, edit = null }) {
 
         {method === 'transfer' && (
           <div className="field">
-            <label htmlFor="c-bank">Ngân hàng nhận tiền * <span className="muted small" style={{ color: 'var(--muted)' }}>(dùng để đối soát với sao kê)</span></label>
+            <label htmlFor="c-bank">Ngân hàng nhận tiền * <span className="muted small c-muted">(dùng để đối soát với sao kê)</span></label>
             <select id="c-bank" value={bankId} onChange={(e) => setBankId(e.target.value)}>
               <option value="">{banks === null ? 'Đang tải...' : 'Chọn ngân hàng'}</option>
               {(banks || []).map((b) => (
@@ -283,22 +283,22 @@ export default function CollectionForm({ onClose, onSaved, edit = null }) {
               ))}
             </select>
             {banks && banks.length === 0 && (
-              <p className="sum-warn small" style={{ margin: 0 }}>Chưa có ngân hàng nào. Hãy thêm tài khoản ở mục <strong>Giao dịch ngân hàng</strong> trước.</p>
+              <p className="sum-warn small m0">Chưa có ngân hàng nào. Hãy thêm tài khoản ở mục <strong>Giao dịch ngân hàng</strong> trước.</p>
             )}
           </div>
         )}
 
         <div className="field">
-          <label htmlFor="c-cus">Khách hàng * <span className="muted small" style={{ color: 'var(--muted)' }}>(chọn trong danh sách hoặc nhập mã KH)</span></label>
+          <label htmlFor="c-cus">Khách hàng * <span className="muted small c-muted">(chọn trong danh sách hoặc nhập mã KH)</span></label>
           <input id="c-cus" list="c-cus-list" value={custText} onChange={(e) => onCustomerText(e.target.value)} placeholder="Nhập mã KH (VD: KH0003) hoặc tên khách hàng" autoComplete="off" />
           <datalist id="c-cus-list">{customers.map((c) => <option key={c.id} value={labelOf(c)} />)}</datalist>
           {customer ? (
-            <p className="ok-msg" style={{ margin: 0 }}>✓ {customerCode(customer.customer_no)} – {customer.name}{customer.phone ? ` · ${customer.phone}` : ''}</p>
+            <p className="ok-msg m0">✓ {customerCode(customer.customer_no)} – {customer.name}{customer.phone ? ` · ${customer.phone}` : ''}</p>
           ) : custText.trim() ? (
-            <p className="muted small" style={{ margin: 0 }}>Chưa chọn được khách hàng. Hãy chọn một dòng trong gợi ý hoặc nhập đúng mã KH.</p>
+            <p className="muted small m0">Chưa chọn được khách hàng. Hãy chọn một dòng trong gợi ý hoặc nhập đúng mã KH.</p>
           ) : null}
           {edit && customer && customer.id !== edit.customer_id && (
-            <p className="sum-warn small" style={{ margin: 0 }}>Đổi khách hàng: các đơn đã chọn của khách cũ sẽ bị bỏ, cần chọn lại đơn của khách mới.</p>
+            <p className="sum-warn small m0">Đổi khách hàng: các đơn đã chọn của khách cũ sẽ bị bỏ, cần chọn lại đơn của khách mới.</p>
           )}
         </div>
 
@@ -331,7 +331,7 @@ export default function CollectionForm({ onClose, onSaved, edit = null }) {
               ))}
             </ul>
           </div>
-          {removed.length > 0 && <p className="muted small" style={{ margin: 0 }}>{removed.length} ảnh đã lưu sẽ bị xoá khi bạn bấm Lưu.</p>}
+          {removed.length > 0 && <p className="muted small m0">{removed.length} ảnh đã lưu sẽ bị xoá khi bạn bấm Lưu.</p>}
         </div>
 
         <section className="alloc">

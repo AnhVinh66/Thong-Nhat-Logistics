@@ -12,7 +12,7 @@ export default function Page() {
     <>
       <PageHero title="Tuyển dụng" text="Gia nhập đội ngũ Thống Nhất Logistic, cùng xây dựng dịch vụ vận tải đáng tin cậy." />
       <section className="section">
-        <div className="container" style={{ display: 'grid', gap: 18 }}>
+        <div className="container d-grid gap18">
           {jobs.map((j) => (
             <div className="card job" key={j.title}>
               <div style={{ flex: '1 1 380px' }}>

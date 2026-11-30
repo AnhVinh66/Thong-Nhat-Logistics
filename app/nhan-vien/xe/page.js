@@ -199,7 +199,7 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Danh sách xe</h1>
+        <h1 className="page-title">Danh sách xe</h1>
         {editVehicle && <button className="btn btn-primary" onClick={() => openEdit(null)}>+ Thêm xe</button>}
       </div>
 
@@ -224,7 +224,7 @@ export default function Page() {
           </div>
         )}
         <strong className="period-label">{range.label}</strong>
-        <label className="check-inline" style={{ marginLeft: 'auto' }}>
+        <label className="check-inline ml-auto">
           <input type="checkbox" checked={includePending} onChange={(e) => setIncludePending(e.target.checked)} /> Tính cả phiếu chi chờ duyệt
         </label>
       </div>
@@ -238,7 +238,7 @@ export default function Page() {
       {err && <p className="err" role="alert">{err}</p>}
       {statsErr && <p className="err" role="alert">{statsErr}</p>}
       {period !== 'all' && undated > 0 && (
-        <p className="muted small" style={{ marginTop: 0 }}>
+        <p className="muted small mt0">
           Có {undated} đơn hàng đã gán xe nhưng chưa có ngày vận chuyển, nên chỉ nằm trong mục "Tất cả" (không tính theo ngày, tuần, tháng, năm).
         </p>
       )}
@@ -321,7 +321,7 @@ export default function Page() {
               {numInput('v-ton', 'Tải trọng xe (tấn)', 'payload_tons')}
             </div>
             <p style={{ margin: 0, fontWeight: 600 }}>Kích thước thùng (m)</p>
-            <div className="grid-3" style={{ gap: 12 }}>
+            <div className="grid-3 gap12">
               {numInput('v-l', 'Dài', 'length_m')}
               {numInput('v-w', 'Rộng', 'width_m')}
               {numInput('v-h', 'Cao', 'height_m')}

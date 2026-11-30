@@ -32,7 +32,7 @@ export default function AgingTable({ customers, staffById = {} }) {
 
   return (
     <>
-      <div className="kpis" style={{ marginBottom: 14, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="kpis mb14 cols-4">
         <div className="kpi"><span className="kpi-icon tone-navy"><span aria-hidden="true">₫</span></span><span className="kpi-text"><span className="kpi-label">Tổng công nợ</span><span className="kpi-value">{vnd(tot.debt)}</span><span className="kpi-sub">{list.length} khách còn nợ</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-ok"><span aria-hidden="true">&lt;30</span></span><span className="kpi-text"><span className="kpi-label">Dưới 30 ngày</span><span className="kpi-value">{vnd(tot.a)}</span><span className="kpi-sub">{tot.debt ? Math.round((tot.a / tot.debt) * 100) : 0}% tổng nợ</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-warn"><span aria-hidden="true">30+</span></span><span className="kpi-text"><span className="kpi-label">30–60 ngày</span><span className="kpi-value">{vnd(tot.b)}</span><span className="kpi-sub">{tot.debt ? Math.round((tot.b / tot.debt) * 100) : 0}% tổng nợ</span></span></div>
@@ -93,7 +93,7 @@ export default function AgingTable({ customers, staffById = {} }) {
                 ),
               ];
             })}
-            {rows && !list.length && <tr><td colSpan={8} className="muted" style={{ textAlign: 'center', padding: 24 }}>Không có khách nào còn nợ.</td></tr>}
+            {rows && !list.length && <tr><td colSpan={8} className="muted ta-c p24">Không có khách nào còn nợ.</td></tr>}
             {list.length > 0 && (
               <tr className="plan-total">
                 <td colSpan={2}><strong>Tổng</strong></td><td className="num">{vnd(tot.a)}</td><td className="num">{vnd(tot.b)}</td><td className="num">{vnd(tot.c)}</td><td className="num"><strong>{vnd(tot.debt)}</strong></td><td colSpan={2} />

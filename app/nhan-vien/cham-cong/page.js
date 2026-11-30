@@ -181,7 +181,7 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Chấm công & lương lái xe</h1>
+        <h1 className="page-title">Chấm công & lương lái xe</h1>
       </div>
 
       <div className="period-bar">
@@ -196,10 +196,10 @@ export default function Page() {
 
       <div className="kpis" style={{ marginBottom: 14, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' }}>
         <div className="kpi"><span className="kpi-text"><span className="kpi-label">Lương theo ngày công</span><span className="kpi-value">{vnd(sum.base)}</span><span className="kpi-sub">{rows.length} lái xe</span></span></div>
-        <div className="kpi"><span className="kpi-text"><span className="kpi-label">Thưởng doanh số</span><span className="kpi-value" style={{ color: 'var(--gold)' }}>{vnd(sum.bonus)}</span><span className="kpi-sub">cộng thưởng từng ngày</span></span></div>
-        <div className="kpi"><span className="kpi-text"><span className="kpi-label">Thưởng chạy tối</span><span className="kpi-value" style={{ color: 'var(--gold)' }}>{vnd(sum.night)}</span><span className="kpi-sub">nhập tay ở mục 2</span></span></div>
+        <div className="kpi"><span className="kpi-text"><span className="kpi-label">Thưởng doanh số</span><span className="kpi-value c-gold">{vnd(sum.bonus)}</span><span className="kpi-sub">cộng thưởng từng ngày</span></span></div>
+        <div className="kpi"><span className="kpi-text"><span className="kpi-label">Thưởng chạy tối</span><span className="kpi-value c-gold">{vnd(sum.night)}</span><span className="kpi-sub">nhập tay ở mục 2</span></span></div>
         <div className="kpi"><span className="kpi-text"><span className="kpi-label">Phụ cấp − tạm ứng − khấu trừ</span><span className="kpi-value">{vnd(sum.allowance - sum.cut)}</span><span className="kpi-sub">cộng {vnd(sum.allowance)} · trừ {vnd(sum.cut)}</span></span></div>
-        <div className="kpi"><span className="kpi-text"><span className="kpi-label">Tổng thực lãnh</span><span className="kpi-value" style={{ color: 'var(--ok)' }}>{vnd(sum.net)}</span><span className="kpi-sub">cần chi cho lái xe tháng này</span></span></div>
+        <div className="kpi"><span className="kpi-text"><span className="kpi-label">Tổng thực lãnh</span><span className="kpi-value c-ok">{vnd(sum.net)}</span><span className="kpi-sub">cần chi cho lái xe tháng này</span></span></div>
       </div>
 
       {err && <p className="err" role="alert">{err}</p>}
@@ -280,7 +280,7 @@ export default function Page() {
                   );
                 })}
                 <td className="num att-night-sum">{r.n35 + r.n7 > 0 ? [r.n35 && `${r.n35} × 3,5T`, r.n7 && `${r.n7} × 7T`].filter(Boolean).join(' · ') : '—'}</td>
-                <td className="num"><strong style={{ color: r.nightBonus ? 'var(--gold)' : 'var(--muted)' }}>{vnd(r.nightBonus)}</strong></td>
+                <td className="num"><strong className={r.nightBonus ? 'c-gold' : 'c-muted'}>{vnd(r.nightBonus)}</strong></td>
               </tr>
             ))}
             {!loading && !rows.length && <tr><td colSpan={dim + 3} className="muted">Chưa có lái xe nào.</td></tr>}
@@ -310,11 +310,11 @@ export default function Page() {
                 <td className="num"><strong>{fmtCong(r.cong)}</strong>{(r.auto > 0 || r.off > 0 || r.leave > 0) && <small className="att-sub">{[r.ask && `${r.ask} ngày chưa chọn`, r.auto && `${r.auto} tự tính`, r.leave && `${r.leave} phép`, r.off && `${r.off} nghỉ`].filter(Boolean).join(' · ')}</small>}</td>
                 <td className="num">{vnd(r.base)}</td>
                 <td className="num"><span style={{ color: r.bonus ? 'var(--gold)' : 'var(--muted)' }}>{vnd(r.bonus)}</span></td>
-                <td className="num"><span style={{ color: r.nightBonus ? 'var(--gold)' : 'var(--muted)' }}>{vnd(r.nightBonus)}</span>{(r.n35 > 0 || r.n7 > 0) && <small className="att-sub">{r.n35} chuyến 3,5T · {r.n7} chuyến 7T</small>}</td>
+                <td className="num"><span className={r.nightBonus ? 'c-gold' : 'c-muted'}>{vnd(r.nightBonus)}</span>{(r.n35 > 0 || r.n7 > 0) && <small className="att-sub">{r.n35} chuyến 3,5T · {r.n7} chuyến 7T</small>}</td>
                 <td className="num"><MoneyInput className="att-in" disabled={!canEdit} value={adj[r.name]?.allowance === '0' ? '' : (adj[r.name]?.allowance ?? '')} onChange={(e) => setAdjField(r.name, 'allowance', e.target.value.replace(/\D/g, ''))} onBlur={() => saveAdj(r.name)} placeholder="0" /></td>
                 <td className="num"><MoneyInput className="att-in" disabled={!canEdit} value={adj[r.name]?.advance === '0' ? '' : (adj[r.name]?.advance ?? '')} onChange={(e) => setAdjField(r.name, 'advance', e.target.value.replace(/\D/g, ''))} onBlur={() => saveAdj(r.name)} placeholder="0" /></td>
                 <td className="num"><MoneyInput className="att-in" disabled={!canEdit} value={adj[r.name]?.deduction === '0' ? '' : (adj[r.name]?.deduction ?? '')} onChange={(e) => setAdjField(r.name, 'deduction', e.target.value.replace(/\D/g, ''))} onBlur={() => saveAdj(r.name)} placeholder="0" /></td>
-                <td className="num"><strong style={{ color: 'var(--ok)' }}>{vnd(r.net)}</strong></td>
+                <td className="num"><strong className="c-ok">{vnd(r.net)}</strong></td>
               </tr>
             ))}
           </tbody>

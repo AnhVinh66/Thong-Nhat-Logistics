@@ -153,7 +153,7 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Đối chiếu cầu đường</h1>
+        <h1 className="page-title">Đối chiếu cầu đường</h1>
       </div>
 
       <div className="period-bar">
@@ -173,12 +173,12 @@ export default function Page() {
           <option value="">Tất cả xe</option>
           {plates.map(([k, p]) => <option key={k} value={k}>{p}</option>)}
         </select>
-        <label className="check-inline" style={{ marginLeft: 'auto' }}>
+        <label className="check-inline ml-auto">
           <input type="checkbox" checked={onlyDiff} onChange={(e) => setOnlyDiff(e.target.checked)} /> Chỉ hiện dòng cần kiểm tra
         </label>
       </div>
 
-      <div className="kpis" style={{ marginBottom: 14, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="kpis mb14 cols-4">
         <div className="kpi"><span className="kpi-icon tone-navy"><span aria-hidden="true">₫</span></span><span className="kpi-text"><span className="kpi-label">Tiền qua trạm thực tế</span><span className="kpi-value">{vnd(t.real)}</span><span className={`kpi-sub ${t.missing ? 'amt-out' : ''}`}>{t.missing ? `còn ${t.missing} lần qua trạm chưa nhập tiền` : 'theo số tiền đã nhập cho từng lần qua trạm'}</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-navy"><span aria-hidden="true">#</span></span><span className="kpi-text"><span className="kpi-label">Phí cầu đường trên đơn</span><span className="kpi-value">{vnd(t.onOrders)}</span><span className="kpi-sub">{range.label}</span></span></div>
         <div className="kpi"><span className={`kpi-icon ${t.real !== t.onOrders ? 'tone-err' : 'tone-ok'}`}><span aria-hidden="true">±</span></span><span className="kpi-text"><span className="kpi-label">Chênh lệch</span><span className={`kpi-value ${t.real !== t.onOrders ? 'amt-out' : ''}`}>{signed(t.real - t.onOrders)}</span><span className="kpi-sub">thực tế − trên đơn</span></span></div>
@@ -317,7 +317,7 @@ function PassEditor({ row, ordersFor, canEdit, onSaved }) {
         ) : <p className="muted">Vietmap không ghi nhận lần qua trạm nào cho đơn này.</p>}
         {error && <p className="err" role="alert">{error}</p>}
         {canEdit && row.passes.length > 0 && (
-          <div className="modal-actions" style={{ justifyContent: 'flex-start' }}>
+          <div className="modal-actions jc-start">
             <button type="button" className="btn btn-primary" disabled={busy || !changed.length} onClick={save}>{busy ? 'Đang lưu...' : 'Lưu'}</button>
           </div>
         )}

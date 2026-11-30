@@ -185,7 +185,7 @@ function HistoryTab({ cars }) {
       </div>
       {err && <p className="err" role="alert">{err}</p>}
       {data && (
-        <div className="kpis" style={{ marginBottom: 14 }}>
+        <div className="kpis mb14">
           <Kpi label="Quãng đường" value={`${num1(km)} km`} sub="cộng từ các điểm GPS" />
           <Kpi label="Tốc độ cao nhất" value={`${maxSpeed} km/giờ`} sub={track.length ? `tín hiệu từ ${hm(track[0].t)} đến ${hm(track[track.length - 1].t)}` : 'không có tín hiệu'} />
           <Kpi label="Số lần dừng" value={stops.length} sub={`tổng ${duration(stopSeconds)}, nổ máy ${duration(idleSeconds)}`} />
@@ -298,10 +298,10 @@ function FuelTab({ cars }) {
       </PeriodBar>
       {err && <p className="err" role="alert">{err}</p>}
       {noSensor?.length > 0 && (
-        <p className="muted small" style={{ marginTop: 0 }}>Vietmap không có số liệu cảm biến dầu trong kỳ này cho: {noSensor.map((g) => g.name).join(', ')}. Các cột tiêu hao, đổ vào, dầu giảm để trống.</p>
+        <p className="muted small mt0">Vietmap không có số liệu cảm biến dầu trong kỳ này cho: {noSensor.map((g) => g.name).join(', ')}. Các cột tiêu hao, đổ vào, dầu giảm để trống.</p>
       )}
       {noNorm?.length > 0 && (
-        <p className="muted small" style={{ marginTop: 0 }}>Chưa có định mức nhiên liệu trên Vietmap cho: {noNorm.map((g) => g.name).join(', ')}.</p>
+        <p className="muted small mt0">Chưa có định mức nhiên liệu trên Vietmap cho: {noNorm.map((g) => g.name).join(', ')}.</p>
       )}
       <div className="table-wrap">
         <table className="fleet-table staff-table">
@@ -310,10 +310,10 @@ function FuelTab({ cars }) {
             {data && !id && groups.map((g) => {
               const cost = data.cost?.[g.cmsId];
               return (
-                <tr key={g.id}><td style={{ whiteSpace: 'nowrap' }}><strong>{g.name}</strong></td><FuelCells t={g.t} count={ofCar(g)?.length} /><td className="num">{cost == null ? <span className="muted">–</span> : vnd(cost)}</td></tr>
+                <tr key={g.id}><td className="ws-nowrap"><strong>{g.name}</strong></td><FuelCells t={g.t} count={ofCar(g)?.length} /><td className="num">{cost == null ? <span className="muted">–</span> : vnd(cost)}</td></tr>
               );
             })}
-            {data && !!id && days.map((r, i) => <tr key={`${r.date}-${i}`}><td style={{ whiteSpace: 'nowrap' }}><strong>{dmy(String(r.date))}</strong></td><FuelCells t={sumFuel([r], normPer100km)} count={ofCar(car)?.filter((x) => refillDay(x) === String(r.date).slice(0, 10)).length} /></tr>)}
+            {data && !!id && days.map((r, i) => <tr key={`${r.date}-${i}`}><td className="ws-nowrap"><strong>{dmy(String(r.date))}</strong></td><FuelCells t={sumFuel([r], normPer100km)} count={ofCar(car)?.filter((x) => refillDay(x) === String(r.date).slice(0, 10)).length} /></tr>)}
             {loading && <tr><td colSpan={10} className="muted">Đang tải...</td></tr>}
             {data && !!id && !days.length && <tr><td colSpan={10} className="muted">Không có số liệu trong kỳ này.</td></tr>}
           </tbody>
@@ -331,8 +331,8 @@ function FuelTab({ cars }) {
               const v = voucherState(r);
               return (
                 <tr key={r.id}>
-                  <td style={{ whiteSpace: 'nowrap' }}>{refillTime(r)}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}><strong>{r.vehicles?.plate}</strong></td>
+                  <td className="ws-nowrap">{refillTime(r)}</td>
+                  <td className="ws-nowrap"><strong>{r.vehicles?.plate}</strong></td>
                   <td className="num"><strong>{num1(r.litres)} lít</strong></td>
                   <td>{r.address}</td>
                   <td>{v.tone === 'warn' ? <Link href="/nhan-vien/chi-tien/" className="pill pill-warn">{v.label}</Link> : <span className={`pill pill-${v.tone}`}>{v.label}</span>}</td>
@@ -361,8 +361,8 @@ export default function Page() {
 
   return (
     <>
-      <div className="staff-head"><h1 style={{ fontSize: '1.8rem', margin: 0 }}>Định vị xe</h1></div>
-      <div className="seg" role="tablist" aria-label="Dữ liệu định vị" style={{ marginBottom: 14 }}>
+      <div className="staff-head"><h1 className="page-title">Định vị xe</h1></div>
+      <div className="seg mb14" role="tablist" aria-label="Dữ liệu định vị">
         {TABS.map((t) => (
           <button type="button" key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
         ))}

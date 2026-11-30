@@ -169,7 +169,7 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Bảng điều hành</h1>
+        <h1 className="page-title">Bảng điều hành</h1>
         <Link href="/nhan-vien/canh-bao/" className="btn btn-outline">Trung tâm cảnh báo →</Link>
       </div>
       <div className="period-bar">
@@ -277,7 +277,7 @@ function Dashboard({ c, month, isCur, daysPassed, daysInMonth }) {
               </div>
             ))}
           </div>
-          <p className="muted small" style={{ margin: '8px 0 0' }}>
+          <p className="muted small m-t8">
             Tổng {vnd(c.aging.debt)}. {c.overLimit.length ? <span className="amt-out">{c.overLimit.length} khách vượt hạn mức nợ.</span> : 'Không khách nào vượt hạn mức.'}
           </p>
         </section>
@@ -292,7 +292,7 @@ function Dashboard({ c, month, isCur, daysPassed, daysInMonth }) {
             <dt>Doanh thu / km</dt><dd>{c.fleet.revKm == null ? '—' : vnd(Math.round(c.fleet.revKm))}</dd>
             <dt>Chi phí / km</dt><dd>{c.fleet.costKm == null ? '—' : vnd(Math.round(c.fleet.costKm))}</dd>
           </dl>
-          {!c.fleet.km && <p className="muted small" style={{ margin: 0 }}>Chưa có km chuyến: bấm "Tính từ GPS" ở trang Chuyến xe để có số km.</p>}
+          {!c.fleet.km && <p className="muted small m0">Chưa có km chuyến: bấm "Tính từ GPS" ở trang Chuyến xe để có số km.</p>}
         </section>
 
         <section className="exec-card">
@@ -302,7 +302,7 @@ function Dashboard({ c, month, isCur, daysPassed, daysInMonth }) {
             {!Object.keys(c.ohByType).length && <><dt>Chưa có phiếu chi chung</dt><dd>—</dd></>}
             <dt className="exec-dl-total">Tổng</dt><dd className="exec-dl-total"><strong>{vnd(cur.overhead)}</strong></dd>
           </dl>
-          {c.planCost > 0 && <p className="muted small" style={{ margin: 0 }}>Ngân sách tổng chi phí {vnd(c.planCost)} · đã dùng {pctOf(cur.cost - sumDep(c.vehicles), c.planCost)} (không tính khấu hao, lãi vay)</p>}
+          {c.planCost > 0 && <p className="muted small m0">Ngân sách tổng chi phí {vnd(c.planCost)} · đã dùng {pctOf(cur.cost - sumDep(c.vehicles), c.planCost)} (không tính khấu hao, lãi vay)</p>}
         </section>
       </div>
 
@@ -339,11 +339,11 @@ function Dashboard({ c, month, isCur, daysPassed, daysInMonth }) {
                 );
               })}
               {c.noVehicle > 0 && <tr><td className="muted">Đơn chưa gắn xe</td><td /><td className="num">{vnd(c.noVehicle)}</td><td colSpan={6} className="muted small">Chưa tính được chi phí — gắn xe cho đơn ở trang Đơn hàng</td></tr>}
-              {!c.vehicles.length && <tr><td colSpan={9} className="muted" style={{ textAlign: 'center' }}>Chưa có số liệu xe trong tháng.</td></tr>}
+              {!c.vehicles.length && <tr><td colSpan={9} className="muted ta-c">Chưa có số liệu xe trong tháng.</td></tr>}
             </tbody>
           </table>
         </div>
-        <p className="muted small" style={{ margin: '8px 0 0' }}>Doanh thu hoà vốn = Định phí ÷ (1 − Biến phí ÷ Doanh thu): xe cần đạt mức doanh thu này trong tháng để không lỗ.</p>
+        <p className="muted small m-t8">Doanh thu hoà vốn = Định phí ÷ (1 − Biến phí ÷ Doanh thu): xe cần đạt mức doanh thu này trong tháng để không lỗ.</p>
       </section>
 
       {/* ---------- Khách hàng và tuyến ---------- */}
@@ -384,7 +384,7 @@ function TopTable({ title, rows, first }) {
                 <td className="num">{pctOf(r.profit, r.rev)}</td>
               </tr>
             ))}
-            {!list.length && <tr><td colSpan={5} className="muted" style={{ textAlign: 'center' }}>Chưa có đơn hàng trong tháng.</td></tr>}
+            {!list.length && <tr><td colSpan={5} className="muted ta-c">Chưa có đơn hàng trong tháng.</td></tr>}
           </tbody>
         </table>
       </div>

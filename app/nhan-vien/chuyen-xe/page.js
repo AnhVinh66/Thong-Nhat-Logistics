@@ -180,7 +180,7 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Chuyến xe</h1>
+        <h1 className="page-title">Chuyến xe</h1>
       </div>
 
       <div className="period-bar">
@@ -200,13 +200,13 @@ export default function Page() {
           <option value="">Tất cả xe</option>
           {plates.map(([k, p]) => <option key={k} value={k}>{p}</option>)}
         </select>
-        <button type="button" className="btn btn-outline sm" style={{ marginLeft: 'auto' }} disabled={!!busy || !cars || !stale.length}
+        <button type="button" className="btn btn-outline sm ml-auto" disabled={!!busy || !cars || !stale.length}
           onClick={() => computeGroups(stale)}>
           {stale.length ? `Tính ${stale.length} ngày-xe còn thiếu` : 'Đã tính đủ'}
         </button>
       </div>
 
-      <div className="kpis" style={{ marginBottom: 14, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="kpis mb14 cols-4">
         <div className="kpi"><span className="kpi-icon tone-navy"><span aria-hidden="true">#</span></span><span className="kpi-text"><span className="kpi-label">Chuyến đã có số liệu GPS</span><span className="kpi-value">{t.trips} / {t.orders}</span><span className="kpi-sub">{t.missing ? `${t.missing} đơn thiếu vị trí giao / điểm lấy hàng` : range.label}</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-ok"><span aria-hidden="true">km</span></span><span className="kpi-text"><span className="kpi-label">Km có hàng</span><span className="kpi-value">{num1(t.loaded)}</span><span className="kpi-sub">Từ điểm lấy hàng đầu tiên đến điểm trả cuối</span></span></div>
         <div className="kpi"><span className={`kpi-icon ${t.emptyPct > 40 ? 'tone-err' : 'tone-warn'}`}><span aria-hidden="true">0</span></span><span className="kpi-text"><span className="kpi-label">Km chạy rỗng</span><span className="kpi-value">{num1(t.empty)}</span><span className="kpi-sub">{num1(t.emptyPct)}% tổng km (gồm về bãi)</span></span></div>
@@ -331,7 +331,7 @@ function PickupModal({ order, trip, onClose, onSave }) {
   });
   return (
     <Modal title={`Điểm lấy hàng · ${orderCode(order.order_no)}`} onClose={onClose} width={640}>
-      <p className="muted small" style={{ marginTop: 0 }}>
+      <p className="muted small mt0">
         Địa chỉ lấy hàng trên đơn: <strong>{order.pickup || '—'}</strong>. Tích các lần xe dừng để lấy hàng (1 hoặc nhiều điểm). Lựa chọn được giữ lại khi bấm tính lại.
       </p>
       <div className="pick-list" aria-label="Các lần xe dừng">
@@ -354,7 +354,7 @@ function PickupModal({ order, trip, onClose, onSave }) {
         {!opts.length && <p className="muted small">Không có lần dừng nào từ 5 phút trong khoảng này. Bấm nút tính lại ở cột Ngày để lấy lại GPS.</p>}
       </div>
       <div className="modal-actions" style={{ marginTop: 14 }}>
-        {trip?.pickup_manual && <button type="button" className="btn btn-outline" style={{ marginRight: 'auto' }} onClick={() => onSave(null)}>Để web tự tính</button>}
+        {trip?.pickup_manual && <button type="button" className="btn btn-outline mr-auto" onClick={() => onSave(null)}>Để web tự tính</button>}
         <button type="button" className="btn btn-outline" onClick={onClose}>Huỷ</button>
         <button type="button" className="btn btn-primary" disabled={!sel.size} onClick={() => {
           onSave(opts.filter((y) => sel.has(keyOf(y))).map((y) => ({ kind: y.kind, at: Date.parse(y.from) })));

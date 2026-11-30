@@ -151,7 +151,7 @@ function Detail({ row, recon, onClose, onChanged, onEdit, onStatus, limit }) {
 
       <dl className="detail">
         <div><dt>Mục đích chi</dt><dd><strong>{purposeOf(row)}</strong></dd></div>
-        <div><dt>Số tiền</dt><dd><strong style={{ color: 'var(--err)' }}>{vnd(row.amount)}</strong></dd></div>
+        <div><dt>Số tiền</dt><dd><strong className="c-err">{vnd(row.amount)}</strong></dd></div>
         <div><dt>Hình thức</dt><dd>{methodLabel[row.method]}{row.bank_accounts ? ` · ${row.bank_accounts.bank_name} ${row.bank_accounts.account_number}` : ''}</dd></div>
         <div><dt>Ngày chi</dt><dd>{dmy(row.expense_date)}</dd></div>
         <div style={{ gridColumn: '1 / -1' }}><dt>Giải trình</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{row.content || '—'}</dd></div>
@@ -168,8 +168,8 @@ function Detail({ row, recon, onClose, onChanged, onEdit, onStatus, limit }) {
         </div>
       )}
 
-      <div className="doc-head" style={{ marginTop: 18 }}>
-        <h3 style={{ margin: 0 }}>Hoá đơn / ảnh thanh toán ({photos.length})</h3>
+      <div className="doc-head mt18">
+        <h3 className="m0">Hoá đơn / ảnh thanh toán ({photos.length})</h3>
       </div>
       <DropZone id="x-add" wide disabled={busy} onFiles={add} label={busy ? 'Đang tải ảnh lên...' : 'Gắn thêm ảnh'} />
       {msg && <p className={msg.ok ? 'ok-msg' : 'err'} role="status">{msg.text}</p>}
@@ -190,7 +190,7 @@ function Detail({ row, recon, onClose, onChanged, onEdit, onStatus, limit }) {
       ) : <p className="muted small">Chưa có ảnh.</p>}
 
       <div className="modal-actions" style={{ marginTop: 16, flexWrap: 'wrap' }}>
-        {manageAllExpenses && s !== 'pending' && <button className="btn btn-outline" style={{ marginRight: 'auto' }} onClick={() => onStatus(row, s === 'paid' ? 'approved' : 'pending')}>↩ Hoàn về {s === 'paid' ? 'Đã duyệt' : 'Chờ duyệt'}</button>}
+        {manageAllExpenses && s !== 'pending' && <button className="btn btn-outline mr-auto" onClick={() => onStatus(row, s === 'paid' ? 'approved' : 'pending')}>↩ Hoàn về {s === 'paid' ? 'Đã duyệt' : 'Chờ duyệt'}</button>}
         <button className="btn btn-outline" onClick={onClose}>Đóng</button>
         {mine && s === 'pending' && <button className="btn btn-outline" onClick={() => onEdit(row)}>Sửa phiếu</button>}
         {manageAllExpenses && s === 'pending' && (approvable
@@ -363,11 +363,11 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Chi tiền</h1>
+        <h1 className="page-title">Chi tiền</h1>
         <button className="btn btn-primary btn-lg" onClick={() => { setNotice(null); setForm({ edit: null }); }}>+ Đề xuất Chi</button>
       </div>
 
-      <div className="kpis" style={{ marginBottom: 16, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="kpis mb16 cols-4">
         <div className="kpi"><span className="kpi-icon tone-err"><span aria-hidden="true">₫</span></span><span className="kpi-text"><span className="kpi-label">Tổng chi (theo bộ lọc)</span><span className="kpi-value">{vnd(sums.all.v)}</span><span className="kpi-sub">{sums.all.n} phiếu</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-warn"><span aria-hidden="true">⏳</span></span><span className="kpi-text"><span className="kpi-label">Chờ duyệt</span><span className="kpi-value">{vnd(sums.pending.v)}</span><span className="kpi-sub">{sums.pending.n} phiếu</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-blue"><span aria-hidden="true">✓</span></span><span className="kpi-text"><span className="kpi-label">Đã duyệt</span><span className="kpi-value">{vnd(sums.approved.v)}</span><span className="kpi-sub">{sums.approved.n} phiếu · chờ thanh toán</span></span></div>
@@ -402,8 +402,8 @@ export default function Page() {
 
       {err && <p className="err" role="alert">{err}</p>}
       {refillErr && <p className="muted small" role="status">{refillErr}</p>}
-      {refills.length > 0 && <p className="sum-warn" role="status" style={{ marginTop: 0 }}>Có <strong>{refills.length} lần đổ dầu</strong> chờ nhập số tiền.</p>}
-      {notice && <p className={notice.ok ? 'ok-msg' : 'err'} role="status" style={{ marginBottom: 10 }}>{notice.text}</p>}
+      {refills.length > 0 && <p className="sum-warn mt0" role="status">Có <strong>{refills.length} lần đổ dầu</strong> chờ nhập số tiền.</p>}
+      {notice && <p className={notice.ok ? 'ok-msg mb10' : 'err mb10'} role="status">{notice.text}</p>}
 
       <table className="cus-table exp-table">
         <thead>
@@ -456,7 +456,7 @@ export default function Page() {
                   <span className={`pill ${r.method === 'cash' ? 'pill-ok' : 'pill-blue'}`}>{methodLabel[r.method]}</span>
                   {r.bank_accounts && <div className="muted small">{r.bank_accounts.bank_name}</div>}
                 </td>
-                <td className="x-amt"><strong style={{ color: 'var(--err)' }}>{vnd(r.amount)}</strong></td>
+                <td className="x-amt"><strong className="c-err">{vnd(r.amount)}</strong></td>
                 <td className="x-status"><StatusPill status={r.status} needAdmin={r.status === 'pending' && Number(r.amount) >= limit} /></td>
                 <td className="x-by">{r.created_by_name || '—'}</td>
                 <td className="x-act">

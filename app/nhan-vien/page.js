@@ -137,9 +137,9 @@ export default function Page() {
     <div className="dash">
       <div className="dash-head">
         <div>
-          <p className="eyebrow" style={{ margin: 0 }}>Bảng điều phối</p>
+          <p className="eyebrow m0">Bảng điều phối</p>
           <h1 className="dash-title">Tổng quan vận tải</h1>
-          <p className="muted" style={{ margin: 0 }}>{weekday(today)}, ngày {d}/{m}/{y}</p>
+          <p className="muted m0">{weekday(today)}, ngày {d}/{m}/{y}</p>
         </div>
         <div className="dash-actions">
           <button className="btn btn-outline" onClick={load}>Làm mới</button>

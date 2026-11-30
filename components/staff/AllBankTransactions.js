@@ -89,8 +89,8 @@ export default function AllBankTransactions({ banks, onClose }) {
       <div className="bk-all">
         <div className="kpis" style={{ marginBottom: 12, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
           <div className="kpi"><span className="kpi-text"><span className="kpi-label">Số giao dịch</span><span className="kpi-value">{commas(count)}</span><span className="kpi-sub">{bankId ? `${bankById[bankId]?.bank_name} ${bankById[bankId]?.account_number}` : `${banks.length} tài khoản`}</span></span></div>
-          <div className="kpi"><span className="kpi-text"><span className="kpi-label">Tổng tiền vào</span><span className="kpi-value" style={{ color: 'var(--ok)' }}>{allTotalsOk && totals ? commas(totals.total_in) : '—'}</span><span className="kpi-sub">theo bộ lọc · VNĐ</span></span></div>
-          <div className="kpi"><span className="kpi-text"><span className="kpi-label">Tổng tiền ra</span><span className="kpi-value" style={{ color: 'var(--err)' }}>{allTotalsOk && totals ? commas(totals.total_out) : '—'}</span><span className="kpi-sub">theo bộ lọc · VNĐ</span></span></div>
+          <div className="kpi"><span className="kpi-text"><span className="kpi-label">Tổng tiền vào</span><span className="kpi-value c-ok">{allTotalsOk && totals ? commas(totals.total_in) : '—'}</span><span className="kpi-sub">theo bộ lọc · VNĐ</span></span></div>
+          <div className="kpi"><span className="kpi-text"><span className="kpi-label">Tổng tiền ra</span><span className="kpi-value c-err">{allTotalsOk && totals ? commas(totals.total_out) : '—'}</span><span className="kpi-sub">theo bộ lọc · VNĐ</span></span></div>
         </div>
 
         <div className="toolbar">
@@ -171,7 +171,7 @@ export default function AllBankTransactions({ banks, onClose }) {
           <span className="muted small">{commas(count)} giao dịch</span>
           <div>
             <button className="btn btn-outline sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>‹ Trước</button>
-            <span className="small" style={{ margin: '0 12px' }}>Trang {page + 1} / {pages}</span>
+            <span className="small m-x12">Trang {page + 1} / {pages}</span>
             <button className="btn btn-outline sm" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Sau ›</button>
           </div>
         </div>

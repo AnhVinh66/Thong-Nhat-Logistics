@@ -158,7 +158,7 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Đơn hàng</h1>
+        <h1 className="page-title">Đơn hàng</h1>
         {addOrder && <button
           className="btn btn-primary"
           onClick={() => setFormRow(null)}
@@ -196,7 +196,7 @@ export default function Page() {
       {anyFilter && <p className="muted small" style={{ margin: '-4px 0 10px' }}>Đang lọc: {shown.length} / {rows.length} đơn hàng. Lọc thời gian theo ngày vận chuyển.</p>}
 
       {err && <p className="err" role="alert">{err}</p>}
-      {notice && <p className={notice.ok ? 'ok-msg' : 'err'} role="status" style={{ marginBottom: 10 }}>{notice.text}</p>}
+      {notice && <p className={notice.ok ? 'ok-msg mb10' : 'err mb10'} role="status">{notice.text}</p>}
       <div className="table-wrap">
         <table className="fleet-table staff-table">
           <thead>

@@ -176,7 +176,7 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
               <div>
                 <strong>{staffName}</strong>
                 {staff?.role && <span className="ct-badge">{roleLabel[staff.role]}</span>}
-                <span className="muted small" style={{ display: 'block' }}>Tạo lúc {stamp(row.created_at)}</span>
+                <span className="muted small d-block">Tạo lúc {stamp(row.created_at)}</span>
               </div>
             </div>
           </div>
@@ -185,7 +185,7 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
             {row.bank_accounts ? (
               <div className="ct-person">
                 <span className="ct-bank" aria-hidden="true">{row.bank_accounts.bank_name.slice(0, 2).toUpperCase()}</span>
-                <div><strong>{row.bank_accounts.bank_name}</strong><span className="ct-mono" style={{ display: 'block' }}>{row.bank_accounts.account_number}</span></div>
+                <div><strong>{row.bank_accounts.bank_name}</strong><span className="ct-mono d-block">{row.bank_accounts.account_number}</span></div>
               </div>
             ) : <strong>{methodLabel[row.method]}</strong>}
           </div>
@@ -208,9 +208,9 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
                 </li>
               ))}
             </ul>
-          ) : <p className="muted small" style={{ margin: 0 }}>Chưa có ảnh bill.</p>}
+          ) : <p className="muted small m0">Chưa có ảnh bill.</p>}
           {canAdd && <DropZone id="d-add" wide disabled={busy} onFiles={add} label={busy ? 'Đang tải ảnh lên...' : 'Gắn thêm ảnh bill'} />}
-          {msg && <p className={msg.ok ? 'ok-msg' : 'err'} role="status" style={{ margin: 0 }}>{msg.text}</p>}
+          {msg && <p className={msg.ok ? 'ok-msg m0' : 'err m0'} role="status">{msg.text}</p>}
         </div>
 
         <h3 className="ct-h"><span aria-hidden="true">▤</span> Danh sách thanh toán</h3>
@@ -238,7 +238,7 @@ function Detail({ row, recon, onClose, onChanged, onEdit }) {
             <tr><td colSpan={3}>Tổng tiền</td><td className="num">{commas(row.amount)}</td></tr>
           </tfoot>
         </table>
-        {row.updated_at && <p className="muted small" style={{ margin: 0 }}>Sửa lần cuối: {row.updated_by_name || '—'} · {stamp(row.updated_at)}</p>}
+        {row.updated_at && <p className="muted small m0">Sửa lần cuối: {row.updated_by_name || '—'} · {stamp(row.updated_at)}</p>}
 
         <div className="modal-actions">
           <button className="btn btn-outline" onClick={onClose}>Đóng</button>
@@ -336,11 +336,11 @@ export default function Page() {
   return (
     <>
       <div className="staff-head">
-        <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Thu tiền</h1>
+        <h1 className="page-title">Thu tiền</h1>
         {addCollection && <button className="btn btn-primary btn-lg" onClick={() => { setNotice(null); setCreating(true); }}>+ Đề xuất Thu</button>}
       </div>
 
-      <div className="kpis" style={{ marginBottom: 16 }}>
+      <div className="kpis mb16">
         <div className="kpi"><span className="kpi-icon tone-ok"><span aria-hidden="true">₫</span></span><span className="kpi-text"><span className="kpi-label">Tổng thu (theo bộ lọc)</span><span className="kpi-value">{vnd(total.all)}</span><span className="kpi-sub">{shown.length} phiếu</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-navy"><span aria-hidden="true">₫</span></span><span className="kpi-text"><span className="kpi-label">Tiền mặt</span><span className="kpi-value">{vnd(total.cash)}</span></span></div>
         <div className="kpi"><span className="kpi-icon tone-blue"><span aria-hidden="true">₫</span></span><span className="kpi-text"><span className="kpi-label">Chuyển khoản</span><span className="kpi-value">{vnd(total.transfer)}</span></span></div>
@@ -363,7 +363,7 @@ export default function Page() {
       </div>
 
       {err && <p className="err" role="alert">{err}</p>}
-      {notice && <p className={notice.ok ? 'ok-msg' : 'err'} role="status" style={{ marginBottom: 10 }}>{notice.text}</p>}
+      {notice && <p className={notice.ok ? 'ok-msg mb10' : 'err mb10'} role="status">{notice.text}</p>}
       <table className="cus-table col-table">
         <thead>
           <tr>
@@ -406,7 +406,7 @@ export default function Page() {
                   </button>
                 )}
               </td>
-              <td className="c-debt"><strong style={{ color: 'var(--ok)' }}>{vnd(r.amount)}</strong></td>
+              <td className="c-debt"><strong className="c-ok">{vnd(r.amount)}</strong></td>
               <td className="w-bill">{r.collection_photos?.length ? `${r.collection_photos.length} ảnh` : <span className="muted">—</span>}</td>
               <td className="c-act c-act3">
                 <div className="actions">
