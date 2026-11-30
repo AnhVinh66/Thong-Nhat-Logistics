@@ -30,14 +30,14 @@ function loadGoogleMaps() {
 }
 
 async function geocode(address) {
-  const { Geocoder } = await google.maps.importLibrary('geocoding');
+  const { Geocoder } = await window.google.maps.importLibrary('geocoding');
   const { results } = await new Geocoder().geocode({ address, componentRestrictions: { country: 'VN' } });
   if (!results?.length) throw new Error('ZERO_RESULTS');
   return { text: results[0].formatted_address, loc: results[0].geometry.location.toJSON() };
 }
 
 async function drivingKm(a, b) {
-  const { Route } = await google.maps.importLibrary('routes');
+  const { Route } = await window.google.maps.importLibrary('routes');
   const { routes } = await Route.computeRoutes({
     origin: a,
     destination: b,

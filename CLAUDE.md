@@ -11,19 +11,31 @@ npm run dev     # http://localhost:3000 (launch.json ở thư mục cha có cấ
 npm run build   # xuất tĩnh vào out/
 node scripts/gen-dark-css.mjs   # chạy lại mỗi khi sửa màu trong app/globals.css
 npm test        # chạy test (Vitest) trong tests/
+npm run lint        # soát lỗi code (ESLint)
+npm run check:arch  # kiểm tra quy tắc an toàn (scripts/check-arch.mjs)
+npm run check:deps  # kiểm tra thư viện có lỗ hổng
 ```
 
 Test chỉ bao phần tính toán thuần trong `lib/` (không gọi Supabase): `driver.js` (thưởng lái xe), `bank.js` (đọc sao kê, khớp khách), `period.js` (kỳ báo cáo), `vehicleDue.js` (hạn giấy tờ, bảo dưỡng), `fuelCheck.js` (đối chiếu dầu), `orderForm.js` (kiểm tra form đơn hàng, tìm không dấu, câu báo lỗi lưu / xoá đơn), `collectionLines.js` (dòng gắn Thu theo đơn con, cộng đã thu). Mỗi file một `tests/<ten>.test.js`.
 - Sửa một hàm trong `lib/` đã có test: chạy `npm test`, và thêm hoặc sửa test nếu đổi cách tính.
 - Thêm hàm tính tiền, tính ngày, tính số lượng mới: viết hàm thuần trong `lib/` và thêm test cho nó.
 - Giao diện không có test tự động: kiểm tra bằng `npm run build` và mở trang trong trình duyệt.
-- Không có lint.
+
+## Kiểm tra trước khi deploy (5 trạm trong `.github/workflows/deploy.yml`)
+
+Trạm nào lỗi thì workflow dừng, không build, không upload. Trước khi push, chạy trên máy: `npm run lint && npm run check:arch && npm run check:deps && npm test`.
+
+1. **Khoá bị lộ** (gitleaks, `.gitleaks.toml`): chỉ chạy trên GitHub. Nếu báo lỗi: xoá khoá khỏi code VÀ đổi khoá mới ở dịch vụ đó (khoá đã push coi như đã lộ). Khoá `sb_publishable_` được bỏ qua vì là khoá công khai.
+2. **Thư viện có lỗ hổng** (`npm run check:deps`, chỉ thư viện chạy trên web, mức high / critical): nâng bản vá. Không dùng `npm audit fix --force` (có thể nâng bản lớn, hỏng web); nếu bản vá nằm trong thư viện con thì ép bản bằng `overrides` trong `package.json` (như `postcss`).
+3. **Lỗi code** (`npm run lint`, `eslint.config.mjs`): chỉ lỗi (error) chặn, góp ý (warning) không chặn. Không tắt luật để cho qua; chỉ tắt luật báo nhầm và ghi lý do trong `eslint.config.mjs`.
+4. **Quy tắc an toàn** (`npm run check:arch`): (a) không có khoá `service_role` / `sb_secret_` trong code; (b) bảng tạo trong `supabase/*.sql` phải có `enable row level security` và ít nhất một `create policy`; (c) bảng chạm tiền (danh sách `MONEY_TABLES` trong script) phải có trigger `zz_audit`. Thêm bảng tiền mới thì thêm vào `MONEY_TABLES` và vào danh sách trigger trong `quan-tri.sql`. Script chỉ đọc file SQL trong repo, không biết file đã chạy trong Supabase hay chưa.
+5. **Test** (`npm test`).
 
 ## Quy tắc của chủ dự án
 
 - **Chỉ làm và kiểm tra giao diện máy tính (desktop).** Không thêm hay kiểm tra giao diện điện thoại, nhưng cũng không xoá các style mobile đang có. Ngoại lệ: `components/staff/DriverApp.js` là app lái xe chỉ dùng trên điện thoại, cần hỏi trước khi bỏ qua bước kiểm tra trên điện thoại.
 - Chữ trên giao diện và thông báo commit viết bằng tiếng Việt.
-- Push lên `main` sẽ tự deploy lên Hostinger, nên chỉ commit và push khi được yêu cầu. Workflow deploy chạy `npm test` trước khi build: có test sai thì không deploy, nên chạy `npm test` trên máy trước khi push.
+- Push lên `main` sẽ tự deploy lên Hostinger, nên chỉ commit và push khi được yêu cầu. Workflow deploy chạy 5 trạm kiểm tra trước khi build (xem mục "Kiểm tra trước khi deploy"): có trạm lỗi thì không deploy, nên chạy các lệnh kiểm tra trên máy trước khi push.
 
 ## Quy trình làm tính năng
 

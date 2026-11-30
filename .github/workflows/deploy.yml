@@ -8,18 +8,40 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # Các trạm kiểm tra chạy lần lượt trước khi đẩy lên Hostinger. Trạm nào báo lỗi thì dừng tại đó:
+    # không build, không upload, website giữ nguyên bản đang chạy, GitHub gửi email "workflow failed".
+    # Xem trạm nào lỗi: GitHub -> tab Actions -> lượt chạy màu đỏ. Cách sửa từng trạm: CLAUDE.md, mục "Kiểm tra trước khi deploy".
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # trạm 1 cần lịch sử commit để quét các commit mới
+      # Trạm 1: tìm mật khẩu, khoá bị lộ trong code (cấu hình: .gitleaks.toml)
+      - name: "Trạm 1: tìm mật khẩu, khoá bị lộ"
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_COMMENTS: false
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Kiểm tra phần tính toán (tests/). Có test sai thì dừng tại đây: không build, không upload lên Hostinger,
-      # website giữ nguyên bản đang chạy.
-      - name: Chạy test
+      # Trạm 2: thư viện có lỗ hổng bảo mật mức nghiêm trọng (high / critical) thì dừng
+      - name: "Trạm 2: kiểm tra thư viện có lỗ hổng"
+        run: npm run check:deps
+      # Trạm 3: soát lỗi code (ESLint, cấu hình: eslint.config.mjs). Chỉ lỗi mới dừng, góp ý chỉ ghi lại.
+      - name: "Trạm 3: soát lỗi code"
+        run: npm run lint
+      # Trạm 4: quy tắc an toàn của dự án (khoá quản trị, RLS + policy, nhật ký bảng tiền): scripts/check-arch.mjs
+      - name: "Trạm 4: kiểm tra quy tắc an toàn"
+        run: npm run check:arch
+      # Trạm 5: test phần tính toán (tests/)
+      - name: "Trạm 5: chạy test"
         run: npm test
-      - run: npm run build
+      - name: Đóng gói website
+        run: npm run build
         env:
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
           NEXT_PUBLIC_FORMSPREE_ID: ${{ vars.NEXT_PUBLIC_FORMSPREE_ID }}

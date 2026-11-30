@@ -1,0 +1,12 @@
+# Cấu hình trạm "tìm mật khẩu, khoá bị lộ trong code" (gitleaks, chạy trong workflow deploy).
+# Dùng toàn bộ luật mặc định của gitleaks, chỉ bỏ qua các giá trị dưới đây.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Giá trị công khai, được phép nằm trong code"
+regexes = [
+  # Khoá "publishable" của Supabase là khoá công khai: trình duyệt nào cũng thấy, quyền do RLS quyết định.
+  # (Khoá bí mật sb_secret_ / service_role thì KHÔNG được bỏ qua.)
+  '''sb_publishable_[A-Za-z0-9_-]+''',
+]

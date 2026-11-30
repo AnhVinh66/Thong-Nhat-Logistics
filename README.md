@@ -106,7 +106,17 @@ git push -u origin main
 2. Trên GitHub: **Settings → Secrets and variables → Actions**
    - *Secrets:* `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_DIR` (thường là `/public_html/`)
    - *Variables:* `NEXT_PUBLIC_SITE_URL` (ví dụ `https://tenmien.vn`), `NEXT_PUBLIC_FORMSPREE_ID`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-3. Mỗi lần push lên nhánh `main`, workflow `.github/workflows/deploy.yml` sẽ build và upload thư mục `out/`.
+3. Mỗi lần push lên nhánh `main`, workflow `.github/workflows/deploy.yml` chạy 5 trạm kiểm tra, rồi build và upload thư mục `out/`. Trạm nào báo lỗi thì dừng, website giữ nguyên bản đang chạy:
+
+   | Trạm | Kiểm tra gì | Chạy thử trên máy |
+   |---|---|---|
+   | 1 | Mật khẩu, khoá bị lộ trong code (gitleaks, cấu hình `.gitleaks.toml`) | — (chỉ chạy trên GitHub) |
+   | 2 | Thư viện có lỗ hổng bảo mật mức nghiêm trọng | `npm run check:deps` |
+   | 3 | Lỗi viết code (ESLint, `eslint.config.mjs`). Chỉ lỗi mới chặn, góp ý thì không | `npm run lint` |
+   | 4 | Quy tắc an toàn: không có khoá quản trị Supabase, mọi bảng có RLS + policy, bảng tiền có nhật ký (`scripts/check-arch.mjs`) | `npm run check:arch` |
+   | 5 | Test phần tính toán (`tests/`) | `npm test` |
+
+   Bị dừng thì GitHub gửi email "workflow failed"; mở tab **Actions** trên GitHub, bấm lượt chạy màu đỏ để xem trạm nào lỗi và lý do.
 
 **Deploy thủ công:** chạy `npm run build`, rồi upload toàn bộ nội dung thư mục `out/` vào `public_html` bằng File Manager.
 

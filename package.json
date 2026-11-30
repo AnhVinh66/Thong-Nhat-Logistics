@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "npx serve out",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint .",
+    "check:arch": "node scripts/check-arch.mjs",
+    "check:deps": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
@@ -20,6 +23,14 @@
     "write-excel-file": "4.1.1"
   },
   "devDependencies": {
-    "vitest": "^3.2.7"
+    "@eslint/eslintrc": "^3.3.7",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
+    "eslint-plugin-security": "^4.2.1",
+    "globals": "^17.14.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "postcss": "^8.5.34"
   }
 }
