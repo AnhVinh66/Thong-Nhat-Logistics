@@ -87,4 +87,5 @@ Quyền được kiểm tra ở 2 nơi: giao diện (`components/staff/Role.js`)
 ## Tiết kiệm token
 
 - Không đọc hay tìm trong `node_modules/`, `.next/`, `out/`, `package-lock.json` (file build rất lớn).
-- Các file lớn (`app/nhan-vien/don-hang/page.js` ~38 KB, `globals.css`): dùng Grep trước rồi đọc theo khoảng dòng.
+- Các file lớn (`globals.css` ~116 KB, `chi-tien/page.js`, `dieu-hanh/page.js` ~28 KB, `don-hang/OrderForm.js` ~24 KB): dùng Grep trước rồi đọc theo khoảng dòng.
+- Một trang vượt khoảng 30 KB thì tách phần lớn (form, dòng bảng) ra file riêng cùng thư mục, như `app/nhan-vien/don-hang/` (`page.js` + `OrderForm.js` + `OrderRows.js`).

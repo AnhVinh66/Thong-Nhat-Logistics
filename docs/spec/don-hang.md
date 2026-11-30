@@ -4,7 +4,7 @@
 > Cột **Hiện tại**: ✓ đã đúng · ◐ làm một phần · ✗ chưa làm. Mọi REQ ◐ / ✗ đều có ghi chú lý do.
 > Khi sửa mục Đơn hàng: đối chiếu thay đổi với file này và cập nhật lại (xem "Quy trình làm tính năng" trong CLAUDE.md).
 
-**File liên quan:** `app/nhan-vien/don-hang/page.js` (trang), `components/staff/DeliveryDocs.js` (ảnh chứng từ), `components/staff/Role.js` (quyền trên giao diện), `supabase/roles.sql` (quyền trong database), `supabase/order-status.sql` (trạng thái tự động), `supabase/quan-tri.sql` (khoá sổ, hạn mức nợ).
+**File liên quan:** `app/nhan-vien/don-hang/page.js` (danh sách, tìm kiếm, bộ lọc, xoá đơn), `app/nhan-vien/don-hang/OrderForm.js` (cửa sổ Thêm / Sửa đơn, lưu đơn), `app/nhan-vien/don-hang/OrderRows.js` (dòng đơn và đơn con trong bảng), `components/staff/DeliveryDocs.js` (ảnh chứng từ), `components/staff/Role.js` (quyền trên giao diện), `supabase/roles.sql` (quyền trong database), `supabase/order-status.sql` (trạng thái tự động), `supabase/quan-tri.sql` (khoá sổ, hạn mức nợ).
 
 ---
 
