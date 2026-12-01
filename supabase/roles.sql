@@ -210,7 +210,10 @@ create policy "rbac write" on public.vehicles for all to authenticated
 
 create policy "rbac select" on public.bank_accounts for select to authenticated using (public.is_office());
 create policy "rbac write" on public.bank_accounts for all to authenticated using (public.is_fin()) with check (public.is_fin());
-create policy "rbac all" on public.bank_transactions for all to authenticated using (public.is_fin()) with check (public.is_fin());
+-- Sao kê: xem, thêm, sửa (chỉ cột khách hàng — trigger a1_guard của khoa-sao-ke.sql chặn phần còn lại); KHÔNG có quyền xoá
+create policy "rbac select" on public.bank_transactions for select to authenticated using (public.is_fin());
+create policy "rbac insert" on public.bank_transactions for insert to authenticated with check (public.is_fin());
+create policy "rbac update" on public.bank_transactions for update to authenticated using (public.is_fin()) with check (public.is_fin());
 
 -- ---------- Thu tiền ----------
 create policy "rbac select" on public.collections for select to authenticated

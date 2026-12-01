@@ -17,6 +17,7 @@
 9. [Định vị xe / đổ dầu / qua trạm không có dữ liệu mới](#9-định-vị-xe--đổ-dầu--qua-trạm-không-có-dữ-liệu-mới)
 10. [Nghi lộ khoá hoặc mật khẩu](#10-nghi-lộ-khoá-hoặc-mật-khẩu)
 11. [Sao lưu và phục hồi dữ liệu](#11-sao-lưu-và-phục-hồi-dữ-liệu)
+12. [Sao kê ngân hàng bị tải sai](#12-sao-kê-ngân-hàng-bị-tải-sai)
 
 ---
 
@@ -93,7 +94,7 @@ Dấu hiệu: thông báo lỗi kiểu "column … does not exist", "function �
 1. Xem commit vừa deploy có file `supabase/*.sql` mới không (`git show --stat HEAD`).
 2. Chạy file đó theo mục 3 (nhớ chạy `roles.sql` đúng thứ tự).
 3. Tải lại trang, thử lại.
-4. Hiện có 3 file mới cần đảm bảo đã chạy: `va-bao-mat.sql`, `quyen-don-hang.sql`, `thu-theo-don-con.sql`.
+4. Các file mới cần đảm bảo đã chạy: `va-bao-mat.sql`, `quyen-don-hang.sql`, `thu-theo-don-con.sql`, `khoa-sao-ke.sql`.
 
 ## 7. Nhân viên không đăng nhập được / quên mật khẩu
 
@@ -104,7 +105,7 @@ Dấu hiệu: thông báo lỗi kiểu "column … does not exist", "function �
 
 ## 8. Lỡ xoá nhầm dữ liệu
 
-Xoá trong CMS là xoá thật, nhưng **nhật ký thao tác** giữ lại toàn bộ dữ liệu cũ của các bảng quan trọng (ADR-0006).
+Xoá trong CMS là xoá thật (riêng **sao kê ngân hàng không xoá được** — xem mục 12), nhưng **nhật ký thao tác** giữ lại toàn bộ dữ liệu cũ của các bảng quan trọng (ADR-0006).
 
 1. Admin vào **Quản trị → Kiểm soát nội bộ**, tìm dòng nhật ký "xoá" của bản ghi (theo mã `DH…`, `PT…`, `PC…`).
 2. Chưa có nút khôi phục (`TECH_DEBT.md`). Khôi phục bằng tay trong SQL Editor — **chỉ người hiểu SQL làm**:
@@ -149,3 +150,26 @@ Khoá công khai `sb_publishable_…` **không** cần đổi (vốn công khai)
 > Cần quyết định trước: gói Supabase đang dùng (Free / Pro), nơi lưu bản sao lưu. Ghi trong `TECH_DEBT.md`.
 
 Trong lúc chờ: Supabase → **Database → Backups** xem gói hiện tại có bản sao lưu tự động không; trước khi chạy file SQL lớn, có thể xuất dữ liệu bảng quan trọng ra CSV (Table Editor → Export) để phòng.
+
+## 12. Sao kê ngân hàng bị tải sai
+
+Từ `supabase/khoa-sao-ke.sql`, dòng sao kê là **dữ liệu gốc**: không ai (kể cả Admin, kể cả trong SQL Editor) sửa hay xoá được, chỉ được gán / bỏ khách hàng. Tài khoản ngân hàng đã có giao dịch cũng không xoá được.
+
+1. **Gán nhầm khách hàng:** sửa bình thường trên trang Ngân hàng → giao dịch → gán lại khách.
+2. **Tải trùng file / tải lại:** không sao, hệ thống tự bỏ dòng đã có.
+3. **Tải nhầm file sang tài khoản khác, hoặc file sai số liệu:** đây là trường hợp duy nhất cần mở khoá.
+   1. Báo chủ doanh nghiệp, ghi lại: file nào, tài khoản nào, ngày giờ tải, ai tải (cột người tải trên dòng sao kê).
+   2. Người có quyền chủ dự án Supabase vào **SQL Editor**, chạy **trong một lần** (mở khoá → xử lý → khoá lại), ví dụ:
+      ```sql
+      begin;
+      alter table public.bank_transactions disable trigger a1_guard;
+      -- Xem trước các dòng sẽ xoá (sửa điều kiện cho đúng file / tài khoản / thời điểm tải):
+      -- select * from public.bank_transactions where source_file = '<tên file>' and bank_account_id = '<id tài khoản>' and created_at > '<thời điểm tải>';
+      delete from public.bank_transactions
+      where source_file = '<tên file>' and bank_account_id = '<id tài khoản>' and created_at > '<thời điểm tải>';
+      alter table public.bank_transactions enable trigger a1_guard;
+      commit;
+      ```
+      Dòng bị xoá vẫn còn trong nhật ký thao tác. Không dùng `audit/hoan-tac-khoa-sao-ke.sql` cho việc này trừ khi bắt buộc (file đó mở khoá cho mọi người cho tới khi chạy lại `khoa-sao-ke.sql`).
+   3. Tải lại file đúng.
+   4. Dòng nằm trong tháng **đã khoá sổ** thì Admin phải mở khoá tháng trước, xong khoá lại.

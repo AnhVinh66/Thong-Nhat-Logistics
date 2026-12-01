@@ -66,14 +66,13 @@ export default function Page() {
 
   async function remove(b) {
     const n = stats[b.id]?.txn_count || 0;
-    const msg = n
-      ? `Xoá tài khoản ${b.bank_name} ${b.account_number} và TOÀN BỘ ${commas(n)} giao dịch của tài khoản này? Không thể hoàn tác.`
-      : `Xoá tài khoản ${b.bank_name} ${b.account_number}?`;
-    if (!window.confirm(msg)) return;
+    // Sao kê là dữ liệu gốc, không ai xoá được (supabase/khoa-sao-ke.sql) nên tài khoản đã có giao dịch cũng không xoá được
+    if (n) return window.alert(`Tài khoản ${b.bank_name} ${b.account_number} đã có ${commas(n)} giao dịch sao kê, không xoá được (sao kê là dữ liệu gốc).`);
+    if (!window.confirm(`Xoá tài khoản ${b.bank_name} ${b.account_number}?`)) return;
     const { data, error } = await supabase.from('bank_accounts').delete().eq('id', b.id).select('id');
     if (error || !data?.length) {
       load();
-      return window.alert('Không xoá được tài khoản ngân hàng. Tài khoản đăng nhập này có thể không có quyền xoá. Vui lòng thử lại.');
+      return window.alert(error?.code === 'P0001' ? error.message : 'Không xoá được tài khoản ngân hàng. Tài khoản đăng nhập này có thể không có quyền xoá. Vui lòng thử lại.');
     }
     load();
   }
