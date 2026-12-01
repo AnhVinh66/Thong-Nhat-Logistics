@@ -41,7 +41,7 @@ Trạm nào lỗi thì workflow dừng, không build, không upload. Trước kh
 
 Áp dụng cho tính năng mới hoặc thay đổi lớn (từ khoảng 2 file trở lên, hoặc có đổi database). Sửa nhỏ như đổi chữ, đổi màu, sửa một lỗi rõ ràng thì làm luôn, không cần các bước này.
 
-0. **Spec có sẵn:** `docs/spec/<muc>.md` (hiện có: `don-hang.md`, `thu-tien.md`) ghi các REQ đã chốt của từng mục. Sửa mục nào có spec thì đọc spec trước, và cập nhật spec sau khi sửa.
+0. **Spec có sẵn:** `docs/spec/<muc>.md` (hiện có: `don-hang.md`, `thu-tien.md`, `chi-tien.md`, `ngan-hang.md`, `lai-lo.md`) ghi các REQ đã chốt của từng mục. Sửa mục nào có spec thì đọc spec trước, và cập nhật spec sau khi sửa.
 1. **Trước khi code:** liệt kê lại yêu cầu thành danh sách `REQ-01`, `REQ-02`…, mỗi dòng kèm điều kiện để coi là "xong". Chỗ nào chưa rõ thì hỏi, không tự đoán. Chờ chủ dự án duyệt danh sách rồi mới code.
 2. **Làm từng mục một.** Không gộp nhiều mục CMS vào một lần sửa. Xong và được kiểm tra mục này rồi mới sang mục khác.
 3. **Sau khi code:** lập bảng đối chiếu `REQ | Trạng thái (✓ / ✗ / một phần) | File xử lý | Ghi chú`, rồi liệt kê riêng mọi phần chưa làm hoặc làm thiếu. Không bỏ qua phần nào.
@@ -54,6 +54,33 @@ Trạm nào lỗi thì workflow dừng, không build, không upload. Trước kh
 - [ ] **Test và build:** `npm test` đạt hết, `npm run build` chạy không lỗi.
 - [ ] **Kiểm tra trên trình duyệt:** mở trang trên giao diện máy tính và thử thao tác chính, cả trường hợp lỗi.
 - [ ] **Tài liệu:** có đổi database thì làm theo mục Database (file SQL mới, `schema.sql`, README). Có thêm mục CMS mới thì cập nhật mục Cấu trúc trong file này.
+
+## Dùng AI để sửa code
+
+Phân loại trước khi làm, theo phần **rủi ro cao nhất** mà thay đổi chạm tới:
+
+| Mức | Gồm | Bắt buộc thêm |
+|---|---|---|
+| 1. Thường | Website công khai, chữ, màu, bố cục, trang chỉ xem không có tiền (Định vị, Kế hoạch chạy xe, Hồ sơ xe…) | Tiêu chuẩn "xong" ở trên |
+| 2. Chạm tiền | Đơn hàng (cước, phí), Thu tiền, Chi tiền, Ngân hàng, Lãi lỗ, Chấm công & lương, Đối chiếu dầu / cầu đường, Bảng điều hành, khoá sổ, hạn mức | Thêm: đọc spec `docs/spec/<muc>.md` trước và cập nhật sau; mọi phép tính tiền là hàm thuần trong `lib/` **có test**; sau khi code xong, làm **một lượt soát bảo mật riêng** (đóng vai người muốn gian lận / xem trộm: gọi API trực tiếp, đổi `id`, dùng vai trò thấp hơn) và ghi kết quả vào bảng đối chiếu |
+| 3. Phân quyền và đăng nhập | `roles.sql`, `Role.js`, policy RLS, Storage policy, hàm `security definer`, `simple-users.sql`, Edge Function | Như mức 2, và: liệt kê bảng "vai trò × thao tác được / không được" trước khi sửa để chủ dự án duyệt; mọi thay đổi policy có file SQL đảo ngược kèm theo (mẫu: `audit/hoan-tac-va-bao-mat.sql`) |
+
+Luôn áp dụng:
+- **Không tự viết** cơ chế đăng nhập, cấp / kiểm tra token, mã hoá: dùng Supabase Auth và thư viện có sẵn.
+- Kiểm tra quyền ở database (RLS), không chỉ ở giao diện. Mọi truy vấn dữ liệu theo người (Kinh doanh, Lái xe) phải lọc trong policy, không tin `id` gửi từ trình duyệt.
+- Không đưa khoá, mật khẩu vào code; không ghép chuỗi để tạo câu SQL trong hàm SQL (dùng `format('%I', …)` / tham số).
+- **Không dán dữ liệu thật** (tên, SĐT khách, số tiền, số tài khoản, sao kê, ảnh giấy tờ) vào AI. Cần ví dụ thì dùng dữ liệu giả.
+- Người duyệt (chủ dự án) phải giải thích lại được thay đổi làm gì trước khi push. Không hiểu thì hỏi lại, không push.
+- Không sinh code "cho đủ" mà không dùng; không sinh nhiều mục cùng lúc vượt quá khả năng đọc lại.
+- Quyết định kiến trúc mới (đổi dịch vụ, đổi cách deploy, đổi cách phân quyền, thêm ngôn ngữ / framework) → viết ADR mới trong `docs/adr/`.
+
+## Tài liệu hệ thống (`docs/`)
+
+- `docs/kien-truc.md` — tổng quan: các bên liên quan, ràng buộc, 5 góc nhìn. `docs/c4.md` — sơ đồ hệ thống (Mermaid).
+- `docs/adr/` — hồ sơ quyết định kiến trúc (không sửa ADR cũ, viết ADR mới để thay).
+- `docs/GLOSSARY.md` — từ điển thuật ngữ. `docs/runbook.md` — sổ tay vận hành và xử lý sự cố. `docs/ban-giao.md` — dịch vụ, tài khoản (không ghi mật khẩu), danh sách bàn giao.
+- `docs/spec/<muc>.md` — REQ đã chốt của từng mục CMS. `TECH_DEBT.md` — việc còn nợ, có hạn.
+- Sửa code làm thay đổi điều tài liệu đang mô tả (thêm mục CMS, thêm bảng, thêm dịch vụ ngoài, đổi deploy, đổi quyền) → sửa tài liệu tương ứng **trong cùng commit**.
 
 ## Cấu trúc
 
