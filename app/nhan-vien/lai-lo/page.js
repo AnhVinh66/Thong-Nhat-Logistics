@@ -4,16 +4,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, vnd, displayLogin } from '../../../lib/supabase';
 import MoneyInput from '../../../components/staff/MoneyInput';
 import LoanImport from '../../../components/staff/LoanImport';
+import { rangeOf, shift, sumProfit as sum, profitPct as pct } from '../../../lib/profit';
 
 // Lãi lỗ theo xe = Doanh thu − (Nhiên liệu + Cầu đường BOT + Bảo dưỡng + Khấu hao + Lãi ngân hàng)
-// Số liệu do database tính (hàm vehicle_profit trong supabase/lai-lo.sql), chia theo từng tháng.
+// Số liệu do database tính (hàm vehicle_profit trong supabase/lai-lo.sql), chia theo từng tháng. Phép tính: lib/profit.js.
 
 const pad = (n) => String(n).padStart(2, '0');
 const nowVN = () => {
   const d = new Date(Date.now() + 7 * 3600e3);
   return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1 };
 };
-const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
 const TABS = [
   { id: 'profit', label: 'Lãi lỗ' },
@@ -26,31 +26,6 @@ const PERIODS = [
   { id: 'year', label: 'Năm' },
 ];
 
-// anchor = { y, m }: tháng đầu của kỳ
-function rangeOf(period, { y, m }) {
-  if (period === 'month') return { from: `${y}-${pad(m)}-01`, to: `${y}-${pad(m)}-${lastDay(y, m)}`, label: `Tháng ${pad(m)}/${y}` };
-  if (period === 'quarter') {
-    const q = Math.floor((m - 1) / 3);
-    const e = q * 3 + 3;
-    return { from: `${y}-${pad(q * 3 + 1)}-01`, to: `${y}-${pad(e)}-${lastDay(y, e)}`, label: `Quý ${q + 1}/${y}` };
-  }
-  return { from: `${y}-01-01`, to: `${y}-12-31`, label: `Năm ${y}` };
-}
-function shift(period, { y, m }, dir) {
-  const step = period === 'month' ? 1 : period === 'quarter' ? 3 : 12;
-  const i = y * 12 + (m - 1) + dir * step;
-  return { y: Math.floor(i / 12), m: (i % 12) + 1 };
-}
-
-const FIELDS = ['order_count', 'revenue', 'fuel_cost', 'toll_cost', 'maintenance_cost', 'depreciation', 'interest'];
-function sum(rows) {
-  const t = Object.fromEntries(FIELDS.map((k) => [k, 0]));
-  rows.forEach((r) => FIELDS.forEach((k) => (t[k] += Number(r[k] || 0))));
-  t.cost = t.fuel_cost + t.toll_cost + t.maintenance_cost + t.depreciation + t.interest;
-  t.profit = t.revenue - t.cost;
-  return t;
-}
-const pct = (t) => (t.revenue > 0 ? `${((t.profit / t.revenue) * 100).toFixed(1).replace('.', ',').replace('-', '−')}%` : '—');
 const signed = (n) => (n < 0 ? `−${vnd(-n)}` : vnd(n));
 
 export default function Page() {

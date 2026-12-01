@@ -115,7 +115,7 @@ git push -u origin main
    | 2 | Thư viện có lỗ hổng bảo mật mức nghiêm trọng | `npm run check:deps` |
    | 3 | Lỗi viết code (ESLint, `eslint.config.mjs`). Chỉ lỗi mới chặn, góp ý thì không | `npm run lint` |
    | 4 | Quy tắc an toàn: không có khoá quản trị Supabase, mọi bảng có RLS + policy, bảng tiền có nhật ký (`scripts/check-arch.mjs`) | `npm run check:arch` |
-   | 5 | Test phần tính toán (`tests/`) | `npm test` |
+   | 5 | Test phép tính và phân quyền database trên Postgres tạm (`tests/`) | `npm test` |
 
    Bị dừng thì GitHub gửi email "workflow failed"; mở tab **Actions** trên GitHub, bấm lượt chạy màu đỏ để xem trạm nào lỗi và lý do.
 

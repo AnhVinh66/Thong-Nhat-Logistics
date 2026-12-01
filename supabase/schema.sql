@@ -1532,6 +1532,7 @@ update public.order_stops set status = status;
 update public.orders set status = status;
 
 -- ===== Tổng tiền mọi ngân hàng =====
+create or replace function public.bank_totals(
   p_account uuid, p_from timestamptz default null, p_to timestamptz default null,
   p_q text default null, p_status text default 'all'
 ) returns table (txn_count bigint, total_in bigint, total_out bigint)

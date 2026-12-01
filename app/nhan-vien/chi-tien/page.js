@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  supabase, vnd, expenseCode, expenseTypes, expenseStatus, needsVehicle, methodLabel, displayLogin, EXPENSE_BUCKET, commas, fmtDateTime,
+  supabase, vnd, expenseCode, expenseTypes, expenseStatus, needsVehicle, methodLabel, displayLogin, EXPENSE_BUCKET, fmtDateTime,
 } from '../../../lib/supabase';
-import { fmtTime } from '../../../lib/bank';
 import Modal from '../../../components/staff/Modal';
 import DateInput from '../../../components/DateInput';
 import ExpenseForm from '../../../components/staff/ExpenseForm';
@@ -16,47 +15,12 @@ import { syncRefills, isWaiting, refillDay, refillTime, refillContent } from '..
 import { callVietmap, plateKey } from '../../../lib/vietmap';
 import { shiftAnchor, todayIso } from '../../../lib/period';
 import { loadSettings, DEFAULT_SETTINGS } from '../../../lib/mgmt';
+import { canApprove, reconOf, expenseSums, dmy } from '../../../lib/expenses';
 
-// Duyệt chi theo hạn mức (database cũng chặn, xem supabase/quan-tri.sql): Admin duyệt mọi phiếu;
-// Kế toán chỉ duyệt phiếu DƯỚI ngưỡng và không phải do chính mình lập.
-const canApprove = (role, userId, row, limit) => role === 'staff' || (role === 'accountant' && Number(row.amount) < limit && row.created_by !== userId);
-
-const dmy = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 const stamp = fmtDateTime;
 const hm = (ts) => (ts ? new Date(ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
 const reconMark = { ok: '✓', bad: '✕', na: '–' };
-
 const purposeOf = (r) => `${expenseTypes[r.type] || r.type}${needsVehicle(r.type) && r.vehicles?.plate ? ` · ${r.vehicles.plate}` : ''}`;
-
-// Đối chiếu với dòng sao kê TIỀN RA: tích xanh / X đỏ / gạch xám (tiền mặt)
-function reconOf(r, cands, banks) {
-  if (r.method !== 'transfer') return { state: 'na', text: 'Tiền mặt: không đối chiếu với sao kê ngân hàng.' };
-  if (r.bank_transaction_id) {
-    const t = r.bank_transactions;
-    const ft = t ? fmtTime(t.txn_time, t.has_time) : null;
-    return {
-      state: 'ok',
-      text: `Đã khớp dòng sao kê ${r.bank_accounts?.bank_name || ''}${ft ? ` · ${ft.date}${ft.time ? ' ' + ft.time : ''}` : ''} · − ${commas(r.amount)} VNĐ`,
-    };
-  }
-  if (!r.bank_account_id) return { state: 'bad', text: 'Chưa chọn ngân hàng. Hãy sửa phiếu (hoàn về Chờ duyệt) để chọn ngân hàng.' };
-  const day = (c) => fmtTime(c.txn_time).date;
-  const want = dmy(r.expense_date);
-  const same = cands.filter((c) => Number(c.amount) === -Number(r.amount));
-  const sameBank = same.filter((c) => c.bank_account_id === r.bank_account_id);
-  if (sameBank.some((c) => day(c) === want)) {
-    return { state: 'bad', text: 'Có dòng sao kê tiền ra cùng ngân hàng, số tiền, ngày nhưng đã được phiếu chi khác sử dụng (mỗi dòng sao kê chỉ khớp một phiếu).' };
-  }
-  if (sameBank.length) {
-    const days = [...new Set(sameBank.map(day))].slice(0, 3).join(', ');
-    return { state: 'bad', text: `Có dòng sao kê tiền ra cùng ngân hàng và số tiền nhưng khác ngày (${days}). Hãy sửa ngày chi cho đúng.` };
-  }
-  if (same.length) {
-    const names = [...new Set(same.map((c) => banks[c.bank_account_id]?.bank_name).filter(Boolean))].join(', ');
-    return { state: 'bad', text: `Có dòng sao kê tiền ra cùng số tiền nhưng ở ngân hàng khác (${names}). Hãy sửa ngân hàng.` };
-  }
-  return { state: 'bad', text: 'Chưa có dòng sao kê tiền ra nào đúng ngân hàng, số tiền và ngày. Hãy tải sao kê ngân hàng hoặc kiểm tra lại thông tin phiếu.' };
-}
 
 // Tìm lần đổ dầu mới từ Vietmap, nhiều nhất 10 phút một lần trên mỗi máy
 const SYNC_KEY = 'tn-fuel-sync';
@@ -318,14 +282,7 @@ export default function Page() {
     loadWaiting();
   }
 
-  const sums = useMemo(() => {
-    const t = { all: { n: 0, v: 0 }, pending: { n: 0, v: 0 }, approved: { n: 0, v: 0 }, paid: { n: 0, v: 0 } };
-    shown.forEach((r) => {
-      t.all.n++; t.all.v += Number(r.amount);
-      t[r.status].n++; t[r.status].v += Number(r.amount);
-    });
-    return t;
-  }, [shown]);
+  const sums = useMemo(() => expenseSums(shown), [shown]);
 
   async function changeStatus(r, next) {
     const label = { approved: 'duyệt', paid: 'đánh dấu ĐÃ THANH TOÁN cho', pending: 'hoàn về CHỜ DUYỆT' };

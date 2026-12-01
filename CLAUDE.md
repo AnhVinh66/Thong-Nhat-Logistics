@@ -16,9 +16,13 @@ npm run check:arch  # kiểm tra quy tắc an toàn (scripts/check-arch.mjs)
 npm run check:deps  # kiểm tra thư viện có lỗ hổng
 ```
 
-Test chỉ bao phần tính toán thuần trong `lib/` (không gọi Supabase): `driver.js` (thưởng lái xe), `bank.js` (đọc sao kê, khớp khách), `period.js` (kỳ báo cáo), `vehicleDue.js` (hạn giấy tờ, bảo dưỡng), `fuelCheck.js` (đối chiếu dầu), `orderForm.js` (kiểm tra form đơn hàng, tìm không dấu, câu báo lỗi lưu / xoá đơn), `collectionLines.js` (dòng gắn Thu theo đơn con, cộng đã thu). Mỗi file một `tests/<ten>.test.js`.
+Test (`tests/`, Vitest) gồm 2 loại:
+- **Phép tính thuần trong `lib/`** (không gọi Supabase), mỗi file một `tests/<ten>.test.js`: `driver.js` (thưởng lái xe), `bank.js` (đọc sao kê, khớp khách), `period.js` (kỳ báo cáo), `vehicleDue.js` (hạn giấy tờ, bảo dưỡng), `fuelCheck.js` (đối chiếu dầu), `orderForm.js` (form đơn hàng, tìm không dấu), `collectionLines.js` (dòng Thu theo đơn con), `trips.js` (chuyến xe từ GPS), `fuelRefills.js` (lần đổ dầu), `mgmt.js` + `codes.js` (ngày tháng, mã), `expenses.js` (duyệt chi, đối chiếu sao kê, thẻ tổng của trang Chi tiền), `dashboard.js` (Bảng điều hành), `profit.js` (Lãi lỗ theo xe).
+- **Database** (`tests/db/`): nạp `supabase/schema.sql` vào Postgres tạm chạy trong Node (PGlite, `tests/db/pg.js`) rồi thử phân quyền theo 5 vai trò (`rls.test.js`) và kiểm tra `schema.sql` nạp được trọn vẹn, mọi bảng có RLS + policy (`schema.test.js`). Không kết nối Supabase thật; test chạy trên **`schema.sql`**, nên đổi database thì phải cập nhật `schema.sql` (như mục Database). Dữ liệu trong test luôn là dữ liệu giả.
 - Sửa một hàm trong `lib/` đã có test: chạy `npm test`, và thêm hoặc sửa test nếu đổi cách tính.
 - Thêm hàm tính tiền, tính ngày, tính số lượng mới: viết hàm thuần trong `lib/` và thêm test cho nó.
+- Phép tính nằm trong trang (`page.js`) thì chuyển sang `lib/` rồi mới viết test, như `lib/expenses.js`, `lib/dashboard.js`, `lib/profit.js`: chỉ chuyển chỗ, không đổi cách tính.
+- Thêm hay sửa quyền (RLS, trigger chặn) thì thêm phép thử vào `tests/db/rls.test.js` (đăng nhập giả bằng `as(db, userId, …)`).
 - Giao diện không có test tự động: kiểm tra bằng `npm run build` và mở trang trong trình duyệt.
 
 ## Kiểm tra trước khi deploy (5 trạm trong `.github/workflows/deploy.yml`)
@@ -29,7 +33,7 @@ Trạm nào lỗi thì workflow dừng, không build, không upload. Trước kh
 2. **Thư viện có lỗ hổng** (`npm run check:deps`, chỉ thư viện chạy trên web, mức high / critical): nâng bản vá. Không dùng `npm audit fix --force` (có thể nâng bản lớn, hỏng web); nếu bản vá nằm trong thư viện con thì ép bản bằng `overrides` trong `package.json` (như `postcss`).
 3. **Lỗi code** (`npm run lint`, `eslint.config.mjs`): chỉ lỗi (error) chặn, góp ý (warning) không chặn. Không tắt luật để cho qua; chỉ tắt luật báo nhầm và ghi lý do trong `eslint.config.mjs`.
 4. **Quy tắc an toàn** (`npm run check:arch`): (a) không có khoá `service_role` / `sb_secret_` trong code; (b) bảng tạo trong `supabase/*.sql` phải có `enable row level security` và ít nhất một `create policy`; (c) bảng chạm tiền (danh sách `MONEY_TABLES` trong script) phải có trigger `zz_audit`. Thêm bảng tiền mới thì thêm vào `MONEY_TABLES` và vào danh sách trigger trong `quan-tri.sql`. Script chỉ đọc file SQL trong repo, không biết file đã chạy trong Supabase hay chưa.
-5. **Test** (`npm test`).
+5. **Test** (`npm test`): phép tính trong `lib/` và phân quyền database trên Postgres tạm (khoảng 2–3 giây).
 
 ## Quy tắc của chủ dự án
 

@@ -63,7 +63,7 @@
 | REQ-24 | Nhật ký thao tác | Mọi thêm / sửa / xoá phiếu chi được ghi vào `audit_log` (mã `PC…`). | ✓ |
 | REQ-25 | Báo lỗi | Mọi lệnh gọi database kiểm tra lỗi; lỗi nghiệp vụ từ database (`P0001`) hiện nguyên câu tiếng Việt; lỗi khác hiện "Không … được. Vui lòng thử lại." và không cập nhật giao diện như đã thành công. | ✓ |
 | REQ-26 | Dùng cho báo cáo | Lãi lỗ theo xe, Bảng điều hành chỉ tính phiếu **Đã duyệt** và **Đã thanh toán**; loại **Tạm ứng** không tính là chi phí. | ✓ |
-| REQ-27 | Test | Phép tính trong mục này có test tự động. | ✗ *Lý do đối chiếu (`reconOf`), quyền duyệt (`canApprove`), thẻ tổng (`sums`) còn nằm trong `page.js`, chưa có test — giai đoạn 4 sẽ tách sang `lib/` và viết test (TECH_DEBT TD-14).* |
+| REQ-27 | Test | Phép tính trong mục này có test tự động; quyền của mục có test trên database tạm. | ✓ *`lib/expenses.js` (`canApprove`, `reconOf`, `expenseSums`) — `tests/expenses.test.js`; quyền xem / lập / duyệt / hạn mức / khoá sổ — `tests/db/rls.test.js` (01/12/2026).* |
 | REQ-28 | Không duyệt phiếu mình vừa sửa | Không ai trừ Admin được duyệt phiếu mà chính mình là **người sửa lần cuối** (chốt Q5), giống quy tắc không tự duyệt phiếu mình lập. Database chặn; giao diện hiện nút mờ kèm lý do. | ✗ *Chưa làm — TD-21. Hiện Kế toán sửa được số tiền phiếu người khác xuống dưới hạn mức rồi duyệt.* |
 
 ## 7. Threat model (ai có thể làm gì sai, và cái gì chặn)

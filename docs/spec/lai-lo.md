@@ -60,7 +60,7 @@ Tỷ suất = Lãi / lỗ ÷ Doanh thu
 | REQ-18 | Nhật ký | Thêm / sửa / xoá khấu hao, lãi vay được ghi `audit_log`. | ✓ |
 | REQ-19 | Tên người nhập | "Sửa lần cuối" hiện đúng người: *(chốt Q5)* database tự điền từ tài khoản đang đăng nhập. | ◐ *`updated_by_name` do trình duyệt gửi. Chưa làm — gộp vào TD-19.* |
 | REQ-20 | Khớp với Bảng điều hành | Lãi lỗ theo xe và Bảng điều hành (`quan-tri.sql` mục 8) ra **cùng số** cho cùng xe, cùng tháng. | ◐ *Hai nơi viết hai hàm SQL riêng theo cùng cách tính (ghi chú trong code), nhưng không có gì kiểm tra hai số luôn bằng nhau. Sửa công thức một nơi mà quên nơi kia thì lệch.* |
-| REQ-21 | Test | Công thức lãi lỗ có test. | ✗ *Công thức nằm trong SQL (`vehicle_profit`) và hàm `sum` trong `page.js`, chưa có test (giai đoạn 4, TD-14).* |
+| REQ-21 | Test | Công thức lãi lỗ có test. | ◐ *Phần giao diện (`sumProfit`, `profitPct`, kỳ báo cáo) đã chuyển sang `lib/profit.js` và có test (`tests/profit.test.js`, 01/12/2026). Hàm SQL `vehicle_profit` chưa có test trên database tạm.* |
 
 ## 5. Threat model
 

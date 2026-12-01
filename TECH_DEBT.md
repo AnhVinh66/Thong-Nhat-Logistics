@@ -13,14 +13,13 @@
 | TD-04 | Chưa có **chức năng khôi phục** bản ghi đã xoá từ nhật ký (đang làm tay bằng SQL, runbook mục 8) | Cần thiết kế cẩn thận (đơn nhiều điểm, ảnh) | Xoá nhầm phải nhờ người biết SQL | Trung bình | Giai đoạn 1 (bước 1.4) | AnhVinh66 | B9.2 |
 | TD-05 | Edge Function `vietmap` để CORS `*` (cho mọi trang web gọi) | Chưa giới hạn theo tên miền | Trang web lạ có thể gửi yêu cầu kèm phiên đăng nhập của người dùng (vẫn bị kiểm tra quyền) | Trung bình | Giai đoạn 1 (bước 1.5) | AnhVinh66 | B6.10 |
 | TD-06 | **Chỉ có một môi trường** (production), chưa có staging | Cần tạo dự án Supabase thứ hai + tên miền phụ | Mọi thay đổi lên thẳng web thật; không thử được trên dữ liệu giả | Cao | Giai đoạn 5 | AnhVinh66 | J1.6 |
-| TD-07 | Chưa có **test phân quyền tự động** (đăng nhập từng vai trò, thử đọc / ghi) | Cần staging (TD-06) để không tạo dữ liệu rác trên database thật | Một thay đổi SQL làm hỏng phân quyền mà không ai biết | Cao | Giai đoạn 4–5 | AnhVinh66 | B6.2, B7.4, R01, R02 |
+| TD-07 | Test phân quyền **trên database thật** (staging): đăng nhập từng vai trò qua Supabase Auth thật, thử Storage, Edge Function | Đã có test phân quyền 5 vai trò trên Postgres tạm với `schema.sql` (`tests/db/rls.test.js`, 01/12/2026, chạy ở trạm 5). Còn thiếu phần chỉ thử được trên Supabase thật, cần staging (TD-06) | Database thật lệch `schema.sql` (quên chạy file) hoặc khác hành vi Supabase mà test không thấy | Trung bình | Giai đoạn 5 | AnhVinh66 | B6.2, B7.4 |
 | TD-08 | Thay đổi database chạy tay trong SQL Editor, chưa dùng Supabase CLI migrations | Quy trình hiện tại đủ dùng cho một người | Database thật lệch với file trong repo; quên chạy file | Trung bình | Giai đoạn 5 | AnhVinh66 | A3.5 |
 | TD-09 | Chưa có **giám sát** web còn chạy và cảnh báo khi chết | Chưa chọn dịch vụ | Web chết mà không ai biết đến khi nhân viên báo | Trung bình | Giai đoạn 5 | AnhVinh66 | B5.5 |
 | TD-10 | Chưa đo **hiệu năng** (thời gian phản hồi mục tiêu, truy vấn nặng, index) | Dữ liệu còn ít | Chậm dần khi dữ liệu tăng | Trung bình | Giai đoạn 5 | AnhVinh66 | B2.1–B2.3, R15 |
 | TD-11 | **Chưa rà soát pháp lý**: dữ liệu cá nhân (nhân viên, lái xe, khách, vị trí GPS, ảnh giấy tờ), thời hạn lưu chứng từ thu chi, chính sách huỷ dữ liệu | Cần người có chuyên môn pháp lý | Vi phạm quy định bảo vệ dữ liệu cá nhân / lưu trữ chứng từ | Cao | Giai đoạn 5 — [cần điền] | Chủ doanh nghiệp | C1.6, C3, K8, R13 |
 | TD-12 | **Chưa bật bảo vệ nhánh `main`** (thay đổi không bắt buộc qua Pull Request có người duyệt) | Chủ dự án quyết định 01/12/2026: làm một mình, bật lên chỉ thêm thao tác tự duyệt. 5 trạm kiểm tra đã chặn phần lớn lỗi | Thay đổi sai lên web không qua người thứ hai xem | Trung bình | Xem lại khi có thêm người phát triển | AnhVinh66 | I1.7, J1.8 |
 | TD-13 | Thiếu spec cho các mục CMS còn lại (Chi tiền, Ngân hàng, Lãi lỗ đã xong 01/12/2026 — giai đoạn 3) và các mục còn lại | Spec viết ngược từ code, cần chủ dự án chốt câu hỏi | Người tiếp quản không biết quy tắc nghiệp vụ nào là chủ ý | Trung bình | Theo kỳ | AnhVinh66 | B7.5, K3 |
-| TD-14 | Thiếu test cho `lib/trips.js`, `lib/fuelRefills.js`, `lib/mgmt.js`; logic tính tiền còn nằm trong `chi-tien/page.js`, `dieu-hanh/page.js` | Giai đoạn 4 | Sai số tiền mà không có gì báo | Cao | Giai đoạn 4 | AnhVinh66 | B1.2, B7.3, R11 |
 | TD-15 | Chưa vẽ sơ đồ C4 mức 3 (thành phần bên trong) cho module rủi ro cao (thu chi, phân quyền) | Không bắt buộc | Người mới khó hiểu luồng bên trong | Trung bình | Theo kỳ | AnhVinh66 | D3.1 |
 | TD-16 | App lái xe chưa có chế độ dùng khi mất mạng | Chưa có yêu cầu cụ thể | Lái xe ở vùng sóng yếu không lưu được ảnh ngay | Trung bình | Theo kỳ | AnhVinh66 | B4.4 |
 | TD-17 | README mục "Khu vực nhân viên": bước 4 còn ghi "mọi nhân viên có quyền như nhau" (đã cũ, nay có 5 vai trò), có 2 mục cùng số `3u` | Tài liệu cũ chưa dọn | Người dựng lại hệ thống làm sai bước | Trung bình | Theo kỳ | AnhVinh66 | F1.1 |
@@ -36,6 +35,7 @@
 | TD-29 | Lãi lỗ: khấu hao tự tính từ giá mua, ngày bắt đầu, số năm khấu hao trong hồ sơ xe; sửa tay được | Spec Lãi lỗ chốt 01/12/2026 (Q4) | Khấu hao nhập tay không thống nhất | Trung bình | [cần điền] | AnhVinh66 | B8.2 |
 | TD-30 | Lãi lỗ: chặn hàm `vehicle_profit` cho vai trò không phải Admin / Kế toán | Spec Lãi lỗ chốt 01/12/2026 (Q6) | Điều phối xem doanh thu theo xe qua API | Trung bình | [cần điền] | AnhVinh66 | B6.2 |
 | TD-31 | Lãi lỗ: cộng phí bến bãi trên đơn (`orders.parking_fee`) vào chi phí xe, cột "Bến bãi" | Spec Lãi lỗ chốt 01/12/2026 (Q8) | Lãi theo xe cao hơn thực tế | Trung bình | [cần điền] | AnhVinh66 | B1.1 |
+| TD-32 | Chạy lại `bank.sql` sau `expenses.sql` (hoặc chạy lại cả `schema.sql` trên database đã có) báo lỗi "cannot drop columns from view" ở `bank_transactions_v`, dù đầu file ghi chạy lại được | Phát hiện 01/12/2026 khi viết test database (giai đoạn 4) | Người chạy lại file SQL theo runbook bị dừng giữa chừng | Trung bình | [cần điền] | AnhVinh66 | A3.1 |
 
 ## Đã xử lý
 
@@ -43,5 +43,6 @@
 |---|---|---|---|
 | TD-22 | Ngân hàng: khoá cứng sao kê, chỉ sửa được cột khách hàng (rủi ro Rất cao) | 01/12/2026 | `supabase/khoa-sao-ke.sql` (trigger `a1_guard`), thử 32/32 trên Postgres tạm, chủ dự án đã chạy trên Supabase |
 | TD-23 | Ngân hàng: không ai xoá được dòng sao kê, kể cả Admin; thêm dòng bắt buộc có tên file, người tải do database ghi (rủi ro Rất cao) | 01/12/2026 | `supabase/khoa-sao-ke.sql` (bỏ quyền xoá trong RLS + trigger), đã chạy trên Supabase |
+| TD-14 | Thiếu test cho `trips.js`, `fuelRefills.js`, `mgmt.js`; logic tiền nằm trong `chi-tien`, `dieu-hanh`, `lai-lo` | 01/12/2026 | Giai đoạn 4: thêm test, tách sang `lib/expenses.js`, `lib/dashboard.js`, `lib/profit.js` (chỉ chuyển chỗ); 89 → 187 test |
 | — | Lỗ hổng thư viện `postcss` mức high | 01/12/2026 | `overrides` trong `package.json`; trạm 2 kiểm tra mỗi lần push |
 | — | Chưa có cổng kiểm tra tự động trước deploy | 01/12/2026 | 5 trạm trong `deploy.yml` (giai đoạn 2) |

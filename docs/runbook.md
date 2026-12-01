@@ -74,7 +74,7 @@ GitHub gửi email "workflow failed". Web đang chạy **không** bị ảnh hư
 | 2. Thư viện có lỗ hổng | Một thư viện vừa bị công bố lỗ hổng nghiêm trọng | Nâng bản vá; nếu là thư viện con thì dùng `overrides` trong `package.json`. **Không** dùng `npm audit fix --force` |
 | 3. Lỗi code | Code có lỗi thật (biến chưa khai báo, gọi hook sai chỗ…) | Chạy `npm run lint` trên máy, sửa đúng dòng báo lỗi |
 | 4. Quy tắc an toàn | Bảng thiếu RLS / policy, bảng tiền thiếu nhật ký, có khoá quản trị | Làm theo câu hướng dẫn in ra; thêm vào file SQL rồi chạy file đó trong Supabase |
-| 5. Test | Một phép tính cho kết quả khác trước | Chạy `npm test`, xem test nào sai; sửa code hoặc sửa test nếu cách tính đổi có chủ ý |
+| 5. Test | Một phép tính cho kết quả khác trước, hoặc phân quyền database khác bảng quyền trong spec | Chạy `npm test`, xem test nào sai; sửa code hoặc sửa test nếu cách tính / cách phân quyền đổi có chủ ý (và cập nhật spec) |
 
 3. Sửa xong thì commit, push lại.
 
