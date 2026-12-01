@@ -94,7 +94,7 @@ Dấu hiệu: thông báo lỗi kiểu "column … does not exist", "function �
 1. Xem commit vừa deploy có file `supabase/*.sql` mới không (`git show --stat HEAD`).
 2. Chạy file đó theo mục 3 (nhớ chạy `roles.sql` đúng thứ tự).
 3. Tải lại trang, thử lại.
-4. Các file mới cần đảm bảo đã chạy: `va-bao-mat.sql`, `quyen-don-hang.sql`, `thu-theo-don-con.sql`, `khoa-sao-ke.sql`.
+4. Các file mới cần đảm bảo đã chạy: `va-bao-mat.sql`, `quyen-don-hang.sql`, `thu-theo-don-con.sql`, `khoa-sao-ke.sql`, `nhat-ky-do-dau.sql`, `khoi-phuc-ban-ghi.sql`.
 
 ## 7. Nhân viên không đăng nhập được / quên mật khẩu
 
@@ -107,18 +107,16 @@ Dấu hiệu: thông báo lỗi kiểu "column … does not exist", "function �
 
 Xoá trong CMS là xoá thật (riêng **sao kê ngân hàng không xoá được** — xem mục 12), nhưng **nhật ký thao tác** giữ lại toàn bộ dữ liệu cũ của các bảng quan trọng (ADR-0006).
 
-1. Admin vào **Quản trị → Kiểm soát nội bộ**, tìm dòng nhật ký "xoá" của bản ghi (theo mã `DH…`, `PT…`, `PC…`).
-2. Chưa có nút khôi phục (`TECH_DEBT.md`). Khôi phục bằng tay trong SQL Editor — **chỉ người hiểu SQL làm**:
-   ```sql
-   -- Xem dữ liệu cũ
-   select at, user_name, tbl, row_label, old_data from public.audit_log
-   where action = 'delete' and row_label = 'DH0012' order by at desc;
-   -- Chèn lại (thay <tên bảng> và <id nhật ký>)
-   insert into public.<tên bảng>
-   select * from jsonb_populate_record(null::public.<tên bảng>, (select old_data from public.audit_log where id = <id nhật ký>));
-   ```
-   Đơn nhiều điểm: khôi phục `orders` trước rồi tới từng `order_stops`, `collection_items`… Ảnh chứng từ đã xoá khỏi Storage **không** khôi phục được từ nhật ký.
-3. Tháng đã khoá sổ thì Admin phải mở khoá trước, khôi phục xong khoá lại.
+1. Admin vào **Quản trị → Kiểm soát nội bộ → Nhật ký thao tác**, lọc "Xoá", tìm dòng của bản ghi (theo mã `DH…`, `PT…`, `PC…`, tên khách…).
+2. Bấm **Khôi phục** ở dòng đó (`supabase/khoi-phuc-ban-ghi.sql`). Database chèn lại đúng bản ghi cũ (giữ id, mã, số liệu) và ghi nhật ký "Thêm" với tên Admin.
+   - Khôi phục được: khách hàng, đơn hàng, điểm trả, phiếu Thu, phân bổ Thu, phiếu Chi, xe, tài khoản ngân hàng, lần đổ dầu.
+   - **Phiếu chi** khôi phục về **Chờ duyệt**, phải duyệt lại.
+   - Bản ghi phụ thuộc bản ghi khác thì khôi phục **bản ghi cha trước**: khách → đơn → điểm trả → phiếu Thu → phân bổ Thu. Thiếu cha thì hệ thống báo, không chèn.
+   - Đã khôi phục rồi thì hệ thống báo, không chèn trùng.
+   - Ảnh chứng từ đã xoá **không** khôi phục được.
+3. Tháng đã khoá sổ thì hệ thống chặn: Admin mở khoá tháng đó, khôi phục, rồi khoá lại.
+4. Loại dữ liệu không có nút Khôi phục (lương, khấu hao, kế hoạch…): khôi phục bằng tay trong SQL Editor — **chỉ người hiểu SQL làm** — theo dữ liệu cũ ở cột `old_data` của dòng nhật ký.
+5. Xoá nhầm diện rộng hoặc database hỏng: dùng bản sao lưu (mục 11).
 
 ## 9. Định vị xe / đổ dầu / qua trạm không có dữ liệu mới
 
@@ -145,11 +143,58 @@ Khoá công khai `sb_publishable_…` **không** cần đổi (vốn công khai)
 
 ## 11. Sao lưu và phục hồi dữ liệu
 
-> **Làm ở giai đoạn 1** của kế hoạch đáp ứng checklist kiến trúc (bước 1.1 sao lưu tự động, 1.2 diễn tập phục hồi). Mục này sẽ được viết khi làm xong.
->
-> Cần quyết định trước: gói Supabase đang dùng (Free / Pro), nơi lưu bản sao lưu. Ghi trong `TECH_DEBT.md`.
+### 11.1. Sao lưu tự động (đã có)
 
-Trong lúc chờ: Supabase → **Database → Backups** xem gói hiện tại có bản sao lưu tự động không; trước khi chạy file SQL lớn, có thể xuất dữ liệu bảng quan trọng ra CSV (Table Editor → Export) để phòng.
+- Workflow **"Sao lưu database"** (`.github/workflows/backup.yml`) chạy **mỗi đêm 02:00** (giờ Việt Nam): xuất toàn bộ bảng dữ liệu (`public`) và tài khoản đăng nhập (`auth.users`, `auth.identities`), ghi số dòng từng bảng, **khoá file bằng cụm mật khẩu**, cất làm file đính kèm của lượt chạy, **giữ 90 ngày**. Gói Supabase Free không có bản sao lưu tải về được, nên đây là bản sao lưu duy nhất.
+- Workflow **"Diễn tập khôi phục"** (`.github/workflows/restore-test.yml`) chạy **mỗi Chủ nhật 03:00**: lấy bản mới nhất, mở khoá, khôi phục vào một database Postgres trống tạm trên máy GitHub, đối chiếu số dòng từng bảng. Đỏ = bản sao lưu có vấn đề, xem ngay.
+- **Không có trong bản sao lưu:** ảnh chứng từ (Supabase Storage — TECH_DEBT TD-33), cài đặt dự án Supabase (tắt đăng ký, Edge Function `vietmap` và khoá của nó), cài đặt GitHub / Hostinger.
+- Cần 2 GitHub Secrets: `SUPABASE_DB_URL` (chuỗi kết nối **Session pooler** có mật khẩu database: Supabase → Connect → Session pooler), `BACKUP_PASSPHRASE` (cụm mật khẩu khoá file). **Cụm mật khẩu phải được cất ở nơi khác ngoài GitHub** (trình quản lý mật khẩu của công ty): mất là không mở được bản sao lưu nào. Đổi mật khẩu database thì cập nhật `SUPABASE_DB_URL`.
+
+### 11.2. Sao lưu ngay (trước việc lớn)
+
+Trước khi chạy file SQL lớn, xoá / sửa hàng loạt, hoặc nâng cấp: GitHub → **Actions → Sao lưu database → Run workflow**, chờ xanh (2–5 phút).
+
+### 11.3. Khi bản sao lưu báo đỏ
+
+| Báo đỏ ở | Nguyên nhân thường gặp | Làm gì |
+|---|---|---|
+| Sao lưu → "Kiểm tra Secrets" | Chưa tạo / tạo sai tên Secrets | Tạo đúng 2 Secrets ở 11.1 |
+| Sao lưu → "Xuất database" | Sai mật khẩu database, sai chuỗi kết nối, Supabase bị tạm dừng | Kiểm tra lại `SUPABASE_DB_URL` (phải là Session pooler, cổng 5432); Supabase Free tạm dừng dự án không dùng 7 ngày — mở dashboard để bật lại |
+| Diễn tập → "Mở khoá" | `BACKUP_PASSPHRASE` đã đổi so với lúc sao lưu | Dùng đúng cụm mật khẩu cũ cho các bản cũ |
+| Diễn tập → "Đối chiếu số dòng" | Bảng lệch số dòng | Xem bảng kết quả ở trang tóm tắt lượt chạy. Lệch vài dòng ở bảng nhật ký / đổ dầu có thể do có người thao tác đúng lúc sao lưu: chạy lại sao lưu rồi diễn tập. Thiếu hẳn bảng hoặc lệch nhiều: báo người phụ trách ngay |
+
+### 11.4. Khôi phục thật (database hỏng / mất dữ liệu diện rộng)
+
+> Ước tính: 1–2 giờ, trong đó khôi phục dữ liệu vài phút. Chủ doanh nghiệp quyết định trước khi làm. Trong lúc khôi phục, báo nhân viên **ngừng nhập liệu**.
+
+1. **Chọn bản sao lưu:** GitHub → Actions → Sao lưu database → chọn lượt chạy (thường là bản gần nhất **trước** sự cố) → phần **Artifacts** → tải file `tn-db-YYYYMMDD-HHMM` (file `.zip` chứa `.tar.gz.gpg`).
+2. **Mở khoá** trên máy có cài GnuPG và Postgres 17 (hoặc nhờ người phụ trách):
+   ```bash
+   unzip tn-db-*.zip
+   gpg -d tn-db-*.tar.gz.gpg | tar -xzf - -C ./khoi-phuc     # hỏi cụm mật khẩu BACKUP_PASSPHRASE
+   cat ./khoi-phuc/info.txt ./khoi-phuc/counts.txt
+   ```
+3. **Chuẩn bị database đích** — chọn MỘT:
+   - (khuyến nghị) **Dự án Supabase mới** (gói Free cho phép 2 dự án; nếu đã đủ 2 thì tạm dừng dự án hỏng hoặc dùng tài khoản khác). Lấy chuỗi kết nối Session pooler của dự án mới.
+   - Hoặc dự án hiện tại sau khi đã chắc chắn dữ liệu hiện có hỏng hết (xoá schema `public` cũ: chỉ người phụ trách làm).
+4. **Khôi phục dữ liệu** (KHÔNG dùng `--stubs` trên Supabase — Supabase đã có sẵn auth, storage…):
+   ```bash
+   bash scripts/backup/restore.sh "<chuỗi kết nối database đích>" ./khoi-phuc
+   bash scripts/backup/verify.sh "<chuỗi kết nối database đích>" ./khoi-phuc    # phải ra "ĐẠT"
+   ```
+   Lỗi kiểu "already exists" ở phần tài khoản (`auth`) trên Supabase là bình thường; kết quả thật xem ở bước `verify.sh`.
+5. **Hoàn thiện dự án Supabase mới** (nếu dùng dự án mới):
+   - Chạy lại `supabase/roles.sql`, rồi các file có ghi "chạy SAU roles.sql" trong README (để có lại quyền trên Storage — kho ảnh — và các hàm).
+   - Tạo lại các bucket ảnh nếu chưa có (`delivery-docs`, `collection-bills`, `expense-docs`, `avatars` — chạy lại các file SQL tạo bucket theo README); ảnh cũ không có trong bản sao lưu.
+   - Authentication → **tắt "Allow new users to sign up"**.
+   - Edge Functions → tạo lại hàm `vietmap` (dán `supabase/functions/vietmap/index.ts`), Secrets `VIETMAP_API_KEY`, tắt "Verify JWT with legacy secret".
+   - Đổi khoá công khai mặc định trong `lib/supabase.js` (hoặc GitHub Variables `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) sang dự án mới, deploy lại; cập nhật `SUPABASE_DB_URL`.
+6. **Kiểm tra:** đăng nhập bằng 1 tài khoản mỗi vai trò, mở Đơn hàng, Thu tiền, Chi tiền, Ngân hàng, đối chiếu vài số liệu với `counts.txt` và với giấy tờ gần nhất. Báo nhân viên nhập lại phần phát sinh sau thời điểm sao lưu.
+7. Ghi biên bản sự cố (thời điểm hỏng, bản sao lưu dùng, dữ liệu mất bao lâu) và cập nhật mục này nếu có bước sai.
+
+### 11.5. Diễn tập có biên bản
+
+Mỗi quý (hoặc sau khi đổi cách sao lưu): chạy tay "Sao lưu database" rồi "Diễn tập khôi phục", chép kết quả trang tóm tắt vào `docs/bien-ban-dien-tap-phuc-hoi.md`, người phụ trách và chủ doanh nghiệp ký.
 
 ## 12. Sao kê ngân hàng bị tải sai
 

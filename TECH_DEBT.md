@@ -7,12 +7,9 @@
 
 | # | Việc | Vì sao còn nợ | Rủi ro nếu để lâu | Mức | Hạn | Người chịu trách nhiệm | Mục checklist |
 |---|---|---|---|---|---|---|---|
-| TD-01 | **Sao lưu tự động** database và ảnh, lưu ra ngoài Supabase | Chờ biết gói Supabase (Free / Pro) và nơi lưu | Mất dữ liệu khi Supabase lỗi hoặc xoá nhầm diện rộng | Cao | Giai đoạn 1 — [cần điền ngày] | AnhVinh66 | B5.2, R10 |
-| TD-02 | **Diễn tập phục hồi** từ bản sao lưu, có biên bản | Phụ thuộc TD-01 | Có sao lưu nhưng đến lúc cần không dùng được | Cao | Giai đoạn 1 | AnhVinh66 | B5.2, K6 |
-| TD-03 | Bảng `fuel_refills` (lần đổ dầu) chưa có nhật ký thao tác | Bảng ghi tự động từ Vietmap, chưa ưu tiên | Không biết ai sửa / bỏ qua lần đổ dầu | Trung bình | Giai đoạn 1 (bước 1.3) | AnhVinh66 | B6.7 |
-| TD-04 | Chưa có **chức năng khôi phục** bản ghi đã xoá từ nhật ký (đang làm tay bằng SQL, runbook mục 8) | Cần thiết kế cẩn thận (đơn nhiều điểm, ảnh) | Xoá nhầm phải nhờ người biết SQL | Trung bình | Giai đoạn 1 (bước 1.4) | AnhVinh66 | B9.2 |
-| TD-05 | Edge Function `vietmap` để CORS `*` (cho mọi trang web gọi) | Chưa giới hạn theo tên miền | Trang web lạ có thể gửi yêu cầu kèm phiên đăng nhập của người dùng (vẫn bị kiểm tra quyền) | Trung bình | Giai đoạn 1 (bước 1.5) | AnhVinh66 | B6.10 |
-| TD-06 | **Chỉ có một môi trường** (production), chưa có staging | Cần tạo dự án Supabase thứ hai + tên miền phụ | Mọi thay đổi lên thẳng web thật; không thử được trên dữ liệu giả | Cao | Giai đoạn 5 | AnhVinh66 | J1.6 |
+| TD-01 | **Sao lưu tự động** database: đã có workflow `backup.yml` (mỗi đêm, khoá bằng cụm mật khẩu, giữ 90 ngày) — **chờ chủ dự án tạo 2 Secrets và lượt sao lưu đầu tiên chạy xanh**, xong thì chuyển xuống Đã xử lý | Code xong 02/12/2026 | Mất dữ liệu khi Supabase lỗi hoặc xoá nhầm diện rộng | Cao | Ngay khi có Secrets | AnhVinh66 | B5.2, R10 |
+| TD-02 | **Diễn tập phục hồi** có biên bản: đã có workflow `restore-test.yml` (mỗi Chủ nhật) và mẫu `docs/bien-ban-dien-tap-phuc-hoi.md` — **chờ lần diễn tập đầu tiên + ký biên bản** | Code xong 02/12/2026; phụ thuộc TD-01 | Có sao lưu nhưng đến lúc cần không dùng được | Cao | Sau TD-01 | AnhVinh66 + chủ doanh nghiệp | B5.2, K6 |
+| TD-06 | **Không có môi trường staging** — **chủ dự án chấp nhận không làm** (02/12/2026) | Supabase gói Free giới hạn số dự án. Bù lại: test database trên Postgres tạm ở trạm 5, file đảo ngược kèm mỗi thay đổi quyền, sao lưu mỗi đêm + sao lưu tay trước việc lớn (runbook 11.2) | Mọi thay đổi database chạy lần đầu trên dữ liệu thật | Chấp nhận | Xem lại khi nâng gói Pro hoặc có thêm người | Chủ doanh nghiệp | J1.6 |
 | TD-07 | Test phân quyền **trên database thật** (staging): đăng nhập từng vai trò qua Supabase Auth thật, thử Storage, Edge Function | Đã có test phân quyền 5 vai trò trên Postgres tạm với `schema.sql` (`tests/db/rls.test.js`, 01/12/2026, chạy ở trạm 5). Còn thiếu phần chỉ thử được trên Supabase thật, cần staging (TD-06) | Database thật lệch `schema.sql` (quên chạy file) hoặc khác hành vi Supabase mà test không thấy | Trung bình | Giai đoạn 5 | AnhVinh66 | B6.2, B7.4 |
 | TD-08 | Thay đổi database chạy tay trong SQL Editor, chưa dùng Supabase CLI migrations | Quy trình hiện tại đủ dùng cho một người | Database thật lệch với file trong repo; quên chạy file | Trung bình | Giai đoạn 5 | AnhVinh66 | A3.5 |
 | TD-09 | Chưa có **giám sát** web còn chạy và cảnh báo khi chết | Chưa chọn dịch vụ | Web chết mà không ai biết đến khi nhân viên báo | Trung bình | Giai đoạn 5 | AnhVinh66 | B5.5 |
@@ -36,6 +33,8 @@
 | TD-30 | Lãi lỗ: chặn hàm `vehicle_profit` cho vai trò không phải Admin / Kế toán | Spec Lãi lỗ chốt 01/12/2026 (Q6) | Điều phối xem doanh thu theo xe qua API | Trung bình | [cần điền] | AnhVinh66 | B6.2 |
 | TD-31 | Lãi lỗ: cộng phí bến bãi trên đơn (`orders.parking_fee`) vào chi phí xe, cột "Bến bãi" | Spec Lãi lỗ chốt 01/12/2026 (Q8) | Lãi theo xe cao hơn thực tế | Trung bình | [cần điền] | AnhVinh66 | B1.1 |
 | TD-32 | Chạy lại `bank.sql` sau `expenses.sql` (hoặc chạy lại cả `schema.sql` trên database đã có) báo lỗi "cannot drop columns from view" ở `bank_transactions_v`, dù đầu file ghi chạy lại được | Phát hiện 01/12/2026 khi viết test database (giai đoạn 4) | Người chạy lại file SQL theo runbook bị dừng giữa chừng | Trung bình | [cần điền] | AnhVinh66 | A3.1 |
+| TD-33 | **Ảnh chứng từ** (Supabase Storage) không có trong bản sao lưu | Sao lưu ảnh cần khoá truy cập toàn bộ kho ảnh, trái quy tắc không dùng khoá quản trị; chủ dự án đồng ý để sau (02/12/2026) | Mất ảnh biên bản, hoá đơn, bill nếu Supabase mất dữ liệu | Trung bình | [cần điền] | Chủ doanh nghiệp | B5.2 |
+| TD-34 | Bản sao lưu chỉ giữ **90 ngày** (giới hạn của GitHub) — ngắn hơn thời hạn lưu chứng từ kế toán | Đủ cho mục đích khôi phục sự cố; lưu lâu dài cần nơi khác (Google Drive, ổ riêng) | Không có bản dữ liệu cũ khi kiểm toán / tranh chấp sau 90 ngày | Trung bình | Sau TD-11 (pháp lý) | Chủ doanh nghiệp | C3.3 |
 
 ## Đã xử lý
 
@@ -44,5 +43,8 @@
 | TD-22 | Ngân hàng: khoá cứng sao kê, chỉ sửa được cột khách hàng (rủi ro Rất cao) | 01/12/2026 | `supabase/khoa-sao-ke.sql` (trigger `a1_guard`), thử 32/32 trên Postgres tạm, chủ dự án đã chạy trên Supabase |
 | TD-23 | Ngân hàng: không ai xoá được dòng sao kê, kể cả Admin; thêm dòng bắt buộc có tên file, người tải do database ghi (rủi ro Rất cao) | 01/12/2026 | `supabase/khoa-sao-ke.sql` (bỏ quyền xoá trong RLS + trigger), đã chạy trên Supabase |
 | TD-14 | Thiếu test cho `trips.js`, `fuelRefills.js`, `mgmt.js`; logic tiền nằm trong `chi-tien`, `dieu-hanh`, `lai-lo` | 01/12/2026 | Giai đoạn 4: thêm test, tách sang `lib/expenses.js`, `lib/dashboard.js`, `lib/profit.js` (chỉ chuyển chỗ); 89 → 187 test |
+| TD-03 | Bảng `fuel_refills` (lần đổ dầu) chưa có nhật ký thao tác | 02/12/2026 | `supabase/nhat-ky-do-dau.sql` + danh sách trigger trong `quan-tri.sql`; trạm 4 bỏ ngoại lệ (bảng tiền thiếu nhật ký là chặn deploy); có test. Có hiệu lực sau khi chạy file SQL |
+| TD-04 | Chưa có chức năng khôi phục bản ghi đã xoá | 02/12/2026 | `supabase/khoi-phuc-ban-ghi.sql` (hàm `restore_deleted`, chỉ Admin) + nút "Khôi phục" ở Kiểm soát nội bộ → Nhật ký; có test 9 trường hợp. Có hiệu lực sau khi chạy file SQL |
+| TD-05 | Edge Function `vietmap` để CORS `*` | 02/12/2026 | Chỉ trả kết quả cho `thongnhatlogistics.online` (+ `www`), `localhost:3000` và tên miền thêm trong Secret `ALLOWED_ORIGINS`. Có hiệu lực sau khi dán lại hàm trên Supabase |
 | — | Lỗ hổng thư viện `postcss` mức high | 01/12/2026 | `overrides` trong `package.json`; trạm 2 kiểm tra mỗi lần push |
 | — | Chưa có cổng kiểm tra tự động trước deploy | 01/12/2026 | 5 trạm trong `deploy.yml` (giai đoạn 2) |

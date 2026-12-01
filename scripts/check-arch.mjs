@@ -21,7 +21,6 @@ const MONEY_TABLES = [
 ];
 // Ngoại lệ đã biết, chỉ cảnh báo chứ không chặn. Ghi trong TECH_DEBT.md; bỏ khỏi đây khi đã thêm trigger.
 const AUDIT_EXCEPTIONS = {
-  fuel_refills: 'lần đổ dầu — thêm nhật ký ở giai đoạn 1 (bước 1.3)',
 };
 
 // ---------- (a) Khoá quản trị trong code ----------

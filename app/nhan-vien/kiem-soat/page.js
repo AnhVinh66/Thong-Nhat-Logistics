@@ -144,8 +144,11 @@ const TBL = {
   expenses: 'Phiếu chi', bank_accounts: 'Tài khoản ngân hàng', bank_transactions: 'Sao kê', vehicles: 'Xe', staff_roles: 'Tài khoản / vai trò',
   driver_pay: 'Lương cơ bản lái xe', payroll_month: 'Lương tháng', vehicle_depreciation: 'Khấu hao', vehicle_loan_interest: 'Lãi vay',
   mgmt_settings: 'Cài đặt quản trị', period_locks: 'Khoá sổ', plan_targets: 'Kế hoạch / ngân sách',
+  fuel_refills: 'Lần đổ dầu', toll_passes: 'Qua trạm',
 };
 const ACT = { insert: ['Thêm', 'pill-ok'], update: ['Sửa', 'pill-blue'], delete: ['Xoá', 'pill-err'] };
+// Loại dữ liệu khôi phục được từ dòng nhật ký "Xoá" (phải khớp danh sách trong supabase/khoi-phuc-ban-ghi.sql)
+const RESTORABLE = new Set(['customers', 'orders', 'order_stops', 'collections', 'collection_items', 'expenses', 'vehicles', 'bank_accounts', 'fuel_refills']);
 const COL = {
   amount: 'Số tiền', fee: 'Cước', status: 'Trạng thái', toll_fee: 'Phí cầu đường', parking_fee: 'Phí bến bãi', ship_date: 'Ngày vận chuyển',
   expense_date: 'Ngày chi', collected_on: 'Ngày thu', customer_id: 'Khách hàng', plate: 'Xe', driver: 'Lái xe', method: 'Hình thức', type: 'Loại',
@@ -181,6 +184,23 @@ function LogTab() {
   const [who, setWho] = useState('');
   const [from, setFrom] = useState(addMonth(monthStart(todayVN()), -1));
   const [limit, setLimit] = useState(200);
+  const [reload, setReload] = useState(0);
+  const [busy, setBusy] = useState(null);
+
+  // Khôi phục bản ghi đã xoá từ nhật ký (database kiểm tra quyền, khoá sổ, trùng: supabase/khoi-phuc-ban-ghi.sql)
+  async function restoreRow(r) {
+    const name = `${TBL[r.tbl] || r.tbl} ${rowLabel(r)}`;
+    const extra = r.tbl === 'expenses' ? ' Phiếu chi sẽ về trạng thái Chờ duyệt.' : '';
+    if (!window.confirm(`Khôi phục ${name} như trước khi bị xoá?${extra} Ảnh chứng từ đã xoá không khôi phục được.`)) return;
+    setBusy(r.id);
+    const { data, error } = await supabase.rpc('restore_deleted', { p_log: r.id });
+    setBusy(null);
+    if (error) {
+      return window.alert(error.code === 'P0001' ? error.message : missingSql(error) ? 'Chưa bật chức năng khôi phục. Hãy chạy supabase/khoi-phuc-ban-ghi.sql trên Supabase.' : 'Không khôi phục được. Vui lòng thử lại.');
+    }
+    window.alert(data || `Đã khôi phục ${name}.`);
+    setReload((n) => n + 1);
+  }
 
   useEffect(() => {
     let qy = supabase.from('audit_log').select('*').gte('at', `${from}T00:00:00+07:00`).order('at', { ascending: false }).limit(limit);
@@ -193,7 +213,7 @@ function LogTab() {
       setErr('');
       setRows(data || []);
     });
-  }, [tbl, act, who, from, limit]);
+  }, [tbl, act, who, from, limit, reload]);
 
   return (
     <>
@@ -223,7 +243,16 @@ function LogTab() {
                 <tr key={r.id}>
                   <td className="nowrap">{fmtDateTime(r.at)}</td>
                   <td className="nowrap">{r.user_name || '—'}</td>
-                  <td className="nowrap"><span className={`pill ${tone}`}>{label}</span></td>
+                  <td className="nowrap">
+                    <span className={`pill ${tone}`}>{label}</span>
+                    {r.action === 'delete' && RESTORABLE.has(r.tbl) && (
+                      <div className="mt16">
+                        <button type="button" className="btn btn-outline sm" disabled={busy === r.id} onClick={() => restoreRow(r)}>
+                          {busy === r.id ? 'Đang khôi phục…' : 'Khôi phục'}
+                        </button>
+                      </div>
+                    )}
+                  </td>
                   <td className="nowrap"><strong>{TBL[r.tbl] || r.tbl}</strong><div className="muted small">{rowLabel(r)}</div></td>
                   <td className="log-diff">
                     {keys.filter((k) => !HIDE.has(k)).slice(0, 8).map((k) => (

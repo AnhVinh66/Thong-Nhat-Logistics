@@ -1,0 +1,93 @@
+name: Diễn tập khôi phục
+
+# Mỗi tuần (Chủ nhật 03:00 giờ Việt Nam) lấy bản sao lưu mới nhất của workflow "Sao lưu database", mở khoá, khôi phục vào
+# một database Postgres 17 TRỐNG chạy tạm trên máy GitHub (không đụng Supabase thật), rồi đối chiếu số dòng từng bảng.
+# Lệch hoặc không khôi phục được thì lượt chạy báo đỏ (GitHub gửi email). Kết quả ghi ở trang tóm tắt của lượt chạy.
+# TECH_DEBT TD-02, docs/runbook.md mục 11, biên bản: docs/bien-ban-dien-tap-phuc-hoi.md.
+# Bấm chạy tay: GitHub -> Actions -> "Diễn tập khôi phục" -> Run workflow (có thể nhập mã lượt sao lưu cụ thể).
+
+on:
+  schedule:
+    - cron: '0 20 * * 6' # 20:00 UTC thứ Bảy = 03:00 Chủ nhật giờ Việt Nam
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Mã lượt chạy "Sao lưu database" muốn diễn tập (bỏ trống = bản mới nhất)'
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  restore-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: dien-tap-tam
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      TEST_DB: postgresql://postgres:dien-tap-tam@localhost:5432/postgres
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tìm bản sao lưu
+        id: find
+        run: |
+          if [ -z "$BACKUP_PASSPHRASE" ]; then echo "::error::Thiếu Secret BACKUP_PASSPHRASE."; exit 1; fi
+          rid="${{ github.event.inputs.run_id }}"
+          if [ -z "$rid" ]; then
+            rid=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow backup.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          if [ -z "$rid" ] || [ "$rid" = "null" ]; then echo "::error::Chưa có lượt sao lưu thành công nào."; exit 1; fi
+          echo "run_id=$rid" >> "$GITHUB_OUTPUT"
+          echo "Bản sao lưu của lượt chạy: $rid"
+
+      - name: Tải bản sao lưu
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ steps.find.outputs.run_id }}
+          github-token: ${{ github.token }}
+          pattern: tn-db-*
+          path: dl
+          merge-multiple: true
+
+      - name: Cài công cụ Postgres 17
+        run: bash scripts/backup/install-pg-client.sh
+
+      - name: Mở khoá và giải nén
+        id: open
+        run: |
+          f=$(ls dl/*.tar.gz.gpg | head -1)
+          echo "file=$(basename "$f")" >> "$GITHUB_OUTPUT"
+          mkdir -p restore
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 -d "$f" 3<<<"$BACKUP_PASSPHRASE" | tar -xzf - -C restore
+          ls -l restore
+          cat restore/info.txt
+
+      - name: Khôi phục vào database trống
+        run: |
+          start=$(date +%s)
+          bash scripts/backup/restore.sh "$TEST_DB" restore --stubs
+          echo "SECONDS_RESTORE=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+
+      - name: Đối chiếu số dòng
+        run: |
+          set -o pipefail
+          {
+            echo "## Diễn tập khôi phục"
+            echo
+            echo "- Bản sao lưu: \`${{ steps.open.outputs.file }}\` (lượt chạy ${{ steps.find.outputs.run_id }})"
+            sed 's/^/- /' restore/info.txt
+            echo "- Thời gian khôi phục: ${SECONDS_RESTORE} giây"
+            echo "- Số lỗi pg_restore: $(grep -c 'pg_restore: error' restore/restore.log || true)"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/backup/verify.sh "$TEST_DB" restore | tee -a "$GITHUB_STEP_SUMMARY"

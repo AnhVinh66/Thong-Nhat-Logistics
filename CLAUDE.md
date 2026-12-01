@@ -108,6 +108,7 @@ Quyền được kiểm tra ở 2 nơi: giao diện (`components/staff/Role.js`)
 - Bảng mới luôn phải bật RLS và có policy. Không bao giờ dùng khoá `service_role` / `sb_secret_`.
 - Khi đổi schema: tạo một file `supabase/<ten>.sql` mới, viết sao cho chạy lại nhiều lần vẫn an toàn (`if not exists`…). Cập nhật cả `schema.sql`, thêm một mục vào README, rồi báo người dùng tự chạy file đó.
 - Nếu chạy lại file SQL cũ, `roles.sql` phải được chạy lại cuối cùng.
+- **Sao lưu:** `.github/workflows/backup.yml` (mỗi đêm, khoá file bằng `BACKUP_PASSPHRASE`) và `restore-test.yml` (diễn tập khôi phục mỗi tuần vào Postgres tạm), script ở `scripts/backup/`. Thêm schema mới ngoài `public` hoặc bảng cần sao lưu ngoài `public` / `auth.users` thì sửa `scripts/backup/dump.sh` và `counts.sql`. Cách khôi phục thật: `docs/runbook.md` mục 11.
 
 ## CSS
 

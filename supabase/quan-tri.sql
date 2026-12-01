@@ -103,7 +103,7 @@ begin
       ('vehicle_depreciation', 'insert or update or delete', '''vehicle_id'', ''year'', ''month'''),
       ('vehicle_loan_interest', 'insert or update or delete', '''vehicle_id'', ''year'', ''month'''),
       ('mgmt_settings', 'update', ''), ('period_locks', 'insert or delete', '''month'''),
-      ('plan_targets', 'insert or update or delete', '''month'', ''kind'', ''key''')
+      ('plan_targets', 'insert or update or delete', '''month'', ''kind'', ''key'''), ('fuel_refills', 'insert or update or delete', '')
     ) v(tbl, ev, args)
   loop
     if to_regclass('public.' || t.tbl) is not null then

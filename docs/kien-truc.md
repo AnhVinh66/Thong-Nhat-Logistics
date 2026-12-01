@@ -120,7 +120,7 @@ Cấu trúc đầy đủ: `supabase/schema.sql`. Thuật ngữ: [GLOSSARY.md](GL
 | Edge Function `vietmap` | Supabase Edge Functions | Giữ khoá Vietmap trong Secrets |
 | Tin tức tự động | GitHub Actions (`news.yml`), 01:30 UTC mỗi ngày | Lấy RSS, tạo bài `.md`, commit vào repo |
 
-Chỉ có **một môi trường** (production). Chưa có staging — xem `TECH_DEBT.md`.
+Chỉ có **một môi trường** (production). **Không làm staging** — chủ dự án chấp nhận (02/12/2026, `TECH_DEBT.md` TD-06); bù bằng test database trên Postgres tạm (trạm 5), file đảo ngược kèm mỗi thay đổi quyền và sao lưu mỗi đêm.
 
 ### 5.4. Góc nhìn vận hành — sao lưu, giám sát, sự cố
 
@@ -131,7 +131,8 @@ Chi tiết: [runbook.md](runbook.md).
 | Deploy | Tự động khi push `main`, có 5 trạm kiểm tra |
 | Quay về bản cũ | `git revert` rồi push (runbook) |
 | Thay đổi database | Người dùng tự chạy file `supabase/*.sql` trong SQL Editor; `roles.sql` luôn chạy cuối |
-| Sao lưu | **Chưa có quy trình riêng, chưa diễn tập phục hồi** — giai đoạn 1 |
+| Sao lưu | Mỗi đêm 02:00 (`backup.yml`): database + tài khoản, khoá bằng cụm mật khẩu, giữ 90 ngày. Diễn tập khôi phục tự động mỗi Chủ nhật (`restore-test.yml`). Chưa sao lưu ảnh chứng từ (TD-33) |
+| Khôi phục bản ghi xoá nhầm | Nút "Khôi phục" ở Nhật ký thao tác (chỉ Admin, `restore_deleted`) |
 | Giám sát, cảnh báo | **Chưa có** — giai đoạn 5 |
 | Nhật ký thao tác người dùng | Có (`audit_log`), Admin xem ở trang Kiểm soát nội bộ |
 

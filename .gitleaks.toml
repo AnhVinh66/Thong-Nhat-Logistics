@@ -9,4 +9,6 @@ regexes = [
   # Khoá "publishable" của Supabase là khoá công khai: trình duyệt nào cũng thấy, quyền do RLS quyết định.
   # (Khoá bí mật sb_secret_ / service_role thì KHÔNG được bỏ qua.)
   '''sb_publishable_[A-Za-z0-9_-]+''',
+  # Mật khẩu của database Postgres TẠM dựng trong lúc diễn tập khôi phục (restore-test.yml), không dùng ở đâu khác.
+  '''dien-tap-tam''',
 ]

@@ -7,11 +7,26 @@
 const BASE = 'https://client-api.quanlyxe.vn/v3/tracking/';
 const DAY = 86400;
 
+// Chỉ các trang của hệ thống được gọi hàm này từ trình duyệt (TECH_DEBT TD-05). Trang web lạ không nhận được kết quả.
+// Thêm tên miền (vd. khi đổi tên miền): Supabase -> Edge Functions -> Secrets -> ALLOWED_ORIGINS, nhiều tên miền cách nhau bằng dấu phẩy.
+const ORIGINS = new Set([
+  'https://thongnhatlogistics.online',
+  'https://www.thongnhatlogistics.online',
+  'http://localhost:3000',
+  ...(Deno.env.get('ALLOWED_ORIGINS') || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean),
+]);
 const CORS = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  Vary: 'Origin',
 };
+// Gắn header CORS: chỉ trả Access-Control-Allow-Origin khi trang gọi nằm trong danh sách
+function withCors(req, res) {
+  const origin = req.headers.get('origin');
+  for (const [k, v] of Object.entries(CORS)) res.headers.set(k, v);
+  if (origin && ORIGINS.has(origin)) res.headers.set('Access-Control-Allow-Origin', origin);
+  return res;
+}
 
 class Fail extends Error {
   status;
@@ -22,7 +37,7 @@ class Fail extends Error {
 }
 
 const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 
 // ---------- Kiểm tra quyền ----------
 async function assertAllowed(req) {
@@ -229,8 +244,10 @@ const reports = {
   },
 };
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+Deno.serve(async (req) => withCors(req, await handle(req)));
+
+async function handle(req) {
+  if (req.method === 'OPTIONS') return new Response('ok');
   try {
     if (req.method !== 'POST') throw new Fail(405, 'Chỉ nhận POST.');
     await assertAllowed(req);
@@ -242,4 +259,4 @@ Deno.serve(async (req) => {
     console.error('vietmap:', e?.name, e?.message);
     return json({ error: 'Máy chủ gặp lỗi. Vui lòng thử lại.' }, 500);
   }
-});
+}
