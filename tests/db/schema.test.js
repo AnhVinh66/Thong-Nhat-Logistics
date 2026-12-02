@@ -1,7 +1,11 @@
 // REQ-08 (giai đoạn 4): supabase/schema.sql phải nạp được trọn vẹn vào một database trống,
 // mọi bảng bật RLS, và chạy lại lần 2 vẫn an toàn (các file SQL của dự án đều phải chạy lại được).
 import { describe, it, expect, beforeAll } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import { freshDb, schemaSql } from './pg.js';
+
+const SQL_DIR = path.resolve(import.meta.dirname, '..', '..', 'supabase');
 
 describe('supabase/schema.sql', () => {
   let db;
@@ -27,9 +31,23 @@ describe('supabase/schema.sql', () => {
     expect(rows.map((r) => r.tablename)).toEqual([]);
   });
 
-  // Chạy lại schema.sql trên database đã có hiện báo lỗi view bank_transactions_v (bản của bank.sql ít cột hơn bản
-  // của expenses.sql) — TECH_DEBT TD-32. Bật lại test này khi sửa xong.
-  it.skip('chạy lại lần 2 vẫn không lỗi (TD-32)', async () => {
+  // TD-32: trước đây chạy lại báo lỗi view bank_transactions_v ("cannot drop columns from view").
+  it('chạy lại lần 2 vẫn không lỗi (TD-32)', async () => {
     await expect(db.exec(schemaSql())).resolves.toBeDefined();
   }, 120_000);
+
+  it('chạy lại riêng bank.sql, reconcile.sql rồi expenses.sql: không lỗi, view giữ đủ cột (TD-32)', async () => {
+    for (const f of ['bank.sql', 'reconcile.sql', 'expenses.sql']) {
+      await expect(db.exec(fs.readFileSync(path.join(SQL_DIR, f), 'utf8'))).resolves.toBeDefined();
+    }
+    const { rows } = await db.query(`select column_name from information_schema.columns where table_schema = 'public' and table_name = 'bank_transactions_v'`);
+    const cols = rows.map((r) => r.column_name);
+    for (const c of ['hash_code', 'direction', 'collection_id', 'expense_id', 'uploaded_by']) expect(cols).toContain(c);
+  }, 120_000);
+
+  it('chạy lại riêng bank.sql sau cùng: view bản đầy đủ không bị thay bằng bản thiếu cột', async () => {
+    await db.exec(fs.readFileSync(path.join(SQL_DIR, 'bank.sql'), 'utf8'));
+    const { rows } = await db.query(`select count(*)::int n from information_schema.columns where table_schema = 'public' and table_name = 'bank_transactions_v' and column_name = 'expense_id'`);
+    expect(rows[0].n).toBe(1);
+  });
 });

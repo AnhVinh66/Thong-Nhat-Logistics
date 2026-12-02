@@ -10,6 +10,7 @@ set -euo pipefail
 DB_URL="$1"
 OUT="$2"
 BIN=/usr/lib/postgresql/17/bin
+bash "$(dirname "$0")/check-url.sh" "$DB_URL" || exit 1
 mkdir -p "$OUT"
 
 "$BIN/pg_dump" "$DB_URL" --schema=public --no-owner --no-privileges --format=custom --file="$OUT/public.dump"

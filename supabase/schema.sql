@@ -409,19 +409,25 @@ create index if not exists bank_txn_customer_idx on public.bank_transactions (cu
 
 -- ---------- Khung nhìn có Mã Hash và hướng giao dịch ----------
 -- Mã Hash dạng THU_20261116_21021998_83645000_STT_1 (THU/CHI, ngày, số tài khoản, số tiền, số thứ tự trong ngày cùng số tiền)
-create or replace view public.bank_transactions_v with (security_invoker = true) as
-select
-  t.*,
-  case when t.amount > 0 then 'in' else 'out' end as direction,
-  (case when t.amount > 0 then 'THU' else 'CHI' end)
-    || '_' || to_char(t.txn_time at time zone 'Asia/Ho_Chi_Minh', 'YYYYMMDD')
-    || '_' || regexp_replace(a.account_number, '\D', '', 'g')
-    || '_' || abs(t.amount)::text
-    || '_STT_' || (row_number() over (
-         partition by t.bank_account_id, (t.txn_time at time zone 'Asia/Ho_Chi_Minh')::date, t.amount
-         order by t.txn_time, t.seq, t.created_at, t.id))::text as hash_code
-from public.bank_transactions t
-join public.bank_accounts a on a.id = t.bank_account_id;
+-- Chạy lại file này sau expenses.sql: view đang có thêm cột của file chạy sau thì giữ nguyên, không báo lỗi
+-- "cannot drop columns from view" (TECH_DEBT TD-32).
+do $$ begin
+  create or replace view public.bank_transactions_v with (security_invoker = true) as
+  select
+    t.*,
+    case when t.amount > 0 then 'in' else 'out' end as direction,
+    (case when t.amount > 0 then 'THU' else 'CHI' end)
+      || '_' || to_char(t.txn_time at time zone 'Asia/Ho_Chi_Minh', 'YYYYMMDD')
+      || '_' || regexp_replace(a.account_number, '\D', '', 'g')
+      || '_' || abs(t.amount)::text
+      || '_STT_' || (row_number() over (
+           partition by t.bank_account_id, (t.txn_time at time zone 'Asia/Ho_Chi_Minh')::date, t.amount
+           order by t.txn_time, t.seq, t.created_at, t.id))::text as hash_code
+  from public.bank_transactions t
+  join public.bank_accounts a on a.id = t.bank_account_id;
+exception when invalid_table_definition then
+  raise notice 'Giữ nguyên bank_transactions_v (bản đầy đủ hơn từ file chạy sau).';
+end $$;
 
 revoke all on public.bank_transactions_v from anon;
 grant select on public.bank_transactions_v to authenticated;
@@ -621,22 +627,28 @@ revoke execute on function public.update_collection(uuid, uuid, bigint, text, da
 grant execute on function public.update_collection(uuid, uuid, bigint, text, date, text, jsonb, text, uuid) to authenticated;
 
 -- ---------- Khung nhìn giao dịch: thêm lệnh Thu đã khớp ----------
-create or replace view public.bank_transactions_v with (security_invoker = true) as
-select
-  t.*,
-  case when t.amount > 0 then 'in' else 'out' end as direction,
-  (case when t.amount > 0 then 'THU' else 'CHI' end)
-    || '_' || to_char(t.txn_time at time zone 'Asia/Ho_Chi_Minh', 'YYYYMMDD')
-    || '_' || regexp_replace(a.account_number, '\D', '', 'g')
-    || '_' || abs(t.amount)::text
-    || '_STT_' || (row_number() over (
-         partition by t.bank_account_id, (t.txn_time at time zone 'Asia/Ho_Chi_Minh')::date, t.amount
-         order by t.txn_time, t.seq, t.created_at, t.id))::text as hash_code,
-  c.id as collection_id,
-  c.collection_no as collection_no
-from public.bank_transactions t
-join public.bank_accounts a on a.id = t.bank_account_id
-left join public.collections c on c.bank_transaction_id = t.id;
+-- Chạy lại file này sau expenses.sql: view đang có thêm cột của file chạy sau thì giữ nguyên, không báo lỗi
+-- "cannot drop columns from view" (TECH_DEBT TD-32).
+do $$ begin
+  create or replace view public.bank_transactions_v with (security_invoker = true) as
+  select
+    t.*,
+    case when t.amount > 0 then 'in' else 'out' end as direction,
+    (case when t.amount > 0 then 'THU' else 'CHI' end)
+      || '_' || to_char(t.txn_time at time zone 'Asia/Ho_Chi_Minh', 'YYYYMMDD')
+      || '_' || regexp_replace(a.account_number, '\D', '', 'g')
+      || '_' || abs(t.amount)::text
+      || '_STT_' || (row_number() over (
+           partition by t.bank_account_id, (t.txn_time at time zone 'Asia/Ho_Chi_Minh')::date, t.amount
+           order by t.txn_time, t.seq, t.created_at, t.id))::text as hash_code,
+    c.id as collection_id,
+    c.collection_no as collection_no
+  from public.bank_transactions t
+  join public.bank_accounts a on a.id = t.bank_account_id
+  left join public.collections c on c.bank_transaction_id = t.id;
+exception when invalid_table_definition then
+  raise notice 'Giữ nguyên bank_transactions_v (bản đầy đủ hơn từ file chạy sau).';
+end $$;
 
 revoke all on public.bank_transactions_v from anon;
 grant select on public.bank_transactions_v to authenticated;
@@ -857,6 +869,8 @@ create trigger expenses_after after update or delete on public.expenses
   for each row execute function public.expenses_after_change();
 
 -- ---------- Khung nhìn giao dịch: thêm phiếu chi đã khớp ----------
+-- Bản đầy đủ nhất của view: xoá rồi tạo lại để chạy lại luôn đúng (view dùng t.*, bảng sao kê có thể đã thêm cột) — TD-32.
+drop view if exists public.bank_transactions_v;
 create or replace view public.bank_transactions_v with (security_invoker = true) as
 select
   t.*,

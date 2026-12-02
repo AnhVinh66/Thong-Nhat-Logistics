@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Phiên bản | 1.0 |
-| Ngày cập nhật | 01/12/2026 |
+| Phiên bản | 1.1 |
+| Ngày cập nhật | 02/12/2026 |
 | Người soạn | Claude Code (theo yêu cầu chủ dự án) |
 | Người duyệt | Chủ dự án (AnhVinh66) — *chưa duyệt* |
 | Chuẩn tham chiếu | ISO/IEC/IEEE 42010 (cấu trúc bản mô tả), C4 Model (sơ đồ), ADR (quyết định) |
@@ -166,8 +166,27 @@ Phân tích mối đe doạ theo từng mục: phần "Threat model" trong `docs
 | Không mất dữ liệu | | ✓ | | ✓ | |
 | Thông tin cá nhân không bị lộ | | ✓ | | | ✓ |
 
-## 7. Lịch sử thay đổi tài liệu
+## 7. Mục tiêu hiệu năng và tải (B2 của checklist)
+
+| Chỉ tiêu | Mục tiêu | Đo bằng |
+|---|---|---|
+| Trang danh sách (Đơn hàng, Thu tiền, Chi tiền, Khách hàng, Sao kê, Nhật ký) | Database xử lý **dưới 1 giây** | Workflow "Kiểm tra database thật", phần Đo hiệu năng (`scripts/perf/`), mỗi thứ Hai |
+| Báo cáo (Lãi lỗ theo xe, Công nợ, Bảng điều hành) | Database xử lý **dưới 3 giây** | Như trên |
+| Thời gian mở trang thật trên trình duyệt | Thêm đường truyền + vẽ trang: chưa đo tự động | Người dùng báo chậm thì đo bằng công cụ trình duyệt (F12 → Network) |
+| Người dùng cùng lúc giờ cao điểm | [cần điền — ước tính] | Chủ doanh nghiệp cung cấp |
+| Số đơn mỗi ngày / tháng; tháng cao điểm | [cần điền — ước tính, vd. cuối tháng ×3] | Chủ doanh nghiệp cung cấp |
+| Giới hạn hạ tầng hiện tại | Supabase Free: database 500 MB, Storage 1 GB, dự án tạm dừng nếu 7 ngày không dùng (kiểm tra lại trên trang Supabase khi cần) | Supabase → Project Settings → Usage |
+
+**Khi một truy vấn chậm hơn mục tiêu** (kết quả ⚠ trong trang tóm tắt):
+1. Xem cột "Quét cả bảng lớn": bảng nào bị quét toàn bộ khi có nhiều dòng thì thường thiếu index.
+2. Viết file `supabase/<ten>-index.sql` (chạy lại an toàn: `create index if not exists`), thêm vào `schema.sql`, test trên Postgres tạm (trạm 5 tự kiểm tra `schema.sql` nạp được).
+3. Chạy file trên Supabase, bấm chạy tay "Kiểm tra database thật" để đo lại; ghi kết quả vào mục 8 (Lịch sử) bên dưới.
+
+Lần đo đầu tiên trên database thật: [cần điền sau lượt chạy đầu của "Kiểm tra database thật"]. Chưa thêm index nào (REQ-04 giai đoạn 5: chỉ thêm khi đo thấy chậm).
+
+## 8. Lịch sử thay đổi tài liệu
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
 | 1.0 | 01/12/2026 | Bản đầu tiên (giai đoạn 3 của kế hoạch đáp ứng checklist kiến trúc) |
+| 1.1 | 02/12/2026 | Không làm staging (5.3); sao lưu, khôi phục (5.4); mục tiêu hiệu năng (mục 8) |

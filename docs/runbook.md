@@ -18,6 +18,8 @@
 10. [Nghi lộ khoá hoặc mật khẩu](#10-nghi-lộ-khoá-hoặc-mật-khẩu)
 11. [Sao lưu và phục hồi dữ liệu](#11-sao-lưu-và-phục-hồi-dữ-liệu)
 12. [Sao kê ngân hàng bị tải sai](#12-sao-kê-ngân-hàng-bị-tải-sai)
+13. [Web không truy cập được (giám sát)](#13-web-không-truy-cập-được-giám-sát-bằng-uptimerobot)
+14. [Tự kiểm tra phân quyền sau khi đổi quyền](#14-tự-kiểm-tra-phân-quyền-sau-khi-đổi-quyền)
 
 ---
 
@@ -94,7 +96,8 @@ Dấu hiệu: thông báo lỗi kiểu "column … does not exist", "function �
 1. Xem commit vừa deploy có file `supabase/*.sql` mới không (`git show --stat HEAD`).
 2. Chạy file đó theo mục 3 (nhớ chạy `roles.sql` đúng thứ tự).
 3. Tải lại trang, thử lại.
-4. Các file mới cần đảm bảo đã chạy: `va-bao-mat.sql`, `quyen-don-hang.sql`, `thu-theo-don-con.sql`, `khoa-sao-ke.sql`, `nhat-ky-do-dau.sql`, `khoi-phuc-ban-ghi.sql`.
+4. Bấm chạy tay workflow **"Kiểm tra database thật"** (GitHub → Actions): phần Đối chiếu liệt kê mọi đối tượng database thật còn thiếu và file SQL nên chạy.
+5. Các file mới cần đảm bảo đã chạy: `va-bao-mat.sql`, `quyen-don-hang.sql`, `thu-theo-don-con.sql`, `khoa-sao-ke.sql`, `nhat-ky-do-dau.sql`, `khoi-phuc-ban-ghi.sql`.
 
 ## 7. Nhân viên không đăng nhập được / quên mật khẩu
 
@@ -218,3 +221,55 @@ Từ `supabase/khoa-sao-ke.sql`, dòng sao kê là **dữ liệu gốc**: không
       Dòng bị xoá vẫn còn trong nhật ký thao tác. Không dùng `audit/hoan-tac-khoa-sao-ke.sql` cho việc này trừ khi bắt buộc (file đó mở khoá cho mọi người cho tới khi chạy lại `khoa-sao-ke.sql`).
    3. Tải lại file đúng.
    4. Dòng nằm trong tháng **đã khoá sổ** thì Admin phải mở khoá tháng trước, xong khoá lại.
+
+## 13. Web không truy cập được (giám sát bằng UptimeRobot)
+
+### 13.1. Cài giám sát (làm một lần, ~10 phút)
+
+Dịch vụ miễn phí UptimeRobot kiểm tra web mỗi 5 phút và gửi email khi web không mở được (TECH_DEBT TD-09).
+
+1. Vào **uptimerobot.com** → **Register** (gói Free), đăng ký bằng email nhận cảnh báo, xác nhận email.
+2. **+ New monitor** (hoặc *Add New Monitor*):
+   - Monitor type: **HTTP(s)**
+   - Friendly name: `Thống Nhất – trang chủ`
+   - URL: `https://thongnhatlogistics.online/`
+   - Monitoring interval: **5 minutes**
+   - Alert contacts: tick email của bạn → **Create monitor**.
+3. Tạo thêm monitor thứ hai cho CMS:
+   - Friendly name: `Thống Nhất – CMS`
+   - URL: `https://thongnhatlogistics.online/nhan-vien/`
+   - Interval 5 phút, cùng email.
+4. **Nhiều người cùng nhận cảnh báo** (ví dụ thêm Admin): menu **Integrations & Team** (hoặc *My Settings → Alert Contacts*) → **Add alert contact** → loại **E-mail** → nhập email người đó → họ xác nhận email → quay lại từng monitor → **Edit** → tick thêm liên hệ đó → **Save**.
+5. Ghi tên tài khoản UptimeRobot (không ghi mật khẩu) vào `docs/ban-giao.md`, mục 1.
+
+UptimeRobot chỉ kiểm tra trang **mở được hay không**; CMS mở được nhưng Supabase lỗi thì xem 13.2 bước 3. Sao lưu / deploy / kiểm tra database báo đỏ thì GitHub tự gửi email cho chủ repo.
+
+### 13.2. Khi nhận email "Monitor is DOWN"
+
+1. Tự mở thử `https://thongnhatlogistics.online/` bằng điện thoại (4G) và máy tính. Mở được → có thể chỉ chập chờn; chờ email "Monitor is UP".
+2. Không mở được cả hai:
+   - Vào **hPanel Hostinger** xem tên miền / hosting có hết hạn, bị tạm khoá, hay Hostinger đang báo sự cố.
+   - Vừa deploy xong mà hỏng → quay về bản cũ (mục 2).
+   - Tên miền hết hạn → gia hạn ngay ở nơi đăng ký (xem `docs/ban-giao.md`).
+3. Trang mở được nhưng CMS báo lỗi tải dữ liệu / không đăng nhập được → Supabase: vào dashboard xem dự án có bị **tạm dừng (Paused)** không (gói Free tạm dừng dự án không dùng 7 ngày) → **Restore project**; xem trang trạng thái Supabase.
+4. Ghi lại sự cố (giờ bắt đầu, giờ hết, nguyên nhân) để rút kinh nghiệm.
+
+## 14. Tự kiểm tra phân quyền sau khi đổi quyền
+
+Test tự động (`tests/db/rls.test.js`, chạy ở trạm 5) đã thử phân quyền trong database trên Postgres tạm. Những phần dưới đây **chỉ thử được trên Supabase thật** (TECH_DEBT TD-07) — làm sau mỗi lần chạy file SQL có đổi quyền (`roles.sql`, `va-bao-mat.sql`, `quyen-*.sql`, `khoa-sao-ke.sql`…) hoặc đổi Edge Function. Cần 1 tài khoản mỗi vai trò để thử (Admin tạo ở trang Tài khoản; có thể dùng tài khoản thật của nhân viên với sự đồng ý, hoặc tạo tài khoản thử rồi khoá sau).
+
+| # | Đăng nhập bằng | Thử | Kết quả đúng |
+|---|---|---|---|
+| 1 | Kinh doanh | Mở Khách hàng, Đơn hàng, Thu tiền | Chỉ thấy khách và đơn của mình; không thấy menu Ngân hàng |
+| 2 | Kinh doanh | Mở một phiếu Thu có ảnh bill của khách mình / của khách người khác (dán đường dẫn ảnh nếu có) | Xem được ảnh của khách mình; ảnh của người khác không mở được |
+| 3 | Kế toán | Đơn hàng | Xem được mọi đơn; không có nút Thêm / Sửa đơn |
+| 4 | Kế toán | Chi tiền: duyệt một phiếu dưới hạn mức của người khác; thử duyệt phiếu mình lập | Duyệt được phiếu người khác; phiếu mình lập: nút mờ "Không tự duyệt phiếu của mình" |
+| 5 | Kế toán | Ngân hàng: tải lại một file sao kê cũ; gán khách cho một dòng | Báo "đã có từ trước"; gán khách được |
+| 6 | Điều phối | Định vị xe, Chuyến xe | Xem được vị trí xe (hàm `vietmap` chạy) |
+| 7 | Điều phối | Gõ thẳng địa chỉ `/nhan-vien/ngan-hang/` | Không vào được |
+| 8 | Lái xe | App lái xe trên điện thoại: chụp biên bản một chuyến của mình | Lưu được ảnh, có vị trí GPS; không thấy chuyến của lái xe khác |
+| 9 | Admin | Kiểm soát nội bộ → Nhật ký: lọc "Xoá", bấm Khôi phục một bản ghi thử (tạo một khách thử, xoá, rồi khôi phục) | Khôi phục được; nhật ký có dòng "Thêm" tên Admin |
+| 10 | Admin | Ngân hàng: thử xoá một tài khoản đang có giao dịch | Báo "đã có N giao dịch sao kê, không xoá được" |
+| 11 | (không đăng nhập) | Mở `/nhan-vien/` | Chỉ thấy màn hình đăng nhập |
+
+Kết quả nào sai → dừng, chạy file đảo ngược tương ứng nếu có (`audit/hoan-tac-*.sql`) và báo người phụ trách. Ghi lại ngày thử và kết quả vào ghi chú commit hoặc `TECH_DEBT.md`.

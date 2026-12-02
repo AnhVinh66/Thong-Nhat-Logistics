@@ -196,6 +196,8 @@ create trigger expenses_after after update or delete on public.expenses
   for each row execute function public.expenses_after_change();
 
 -- ---------- Khung nhìn giao dịch: thêm phiếu chi đã khớp ----------
+-- Bản đầy đủ nhất của view: xoá rồi tạo lại để chạy lại luôn đúng (view dùng t.*, bảng sao kê có thể đã thêm cột) — TD-32.
+drop view if exists public.bank_transactions_v;
 create or replace view public.bank_transactions_v with (security_invoker = true) as
 select
   t.*,

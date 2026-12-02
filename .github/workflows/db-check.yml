@@ -1,0 +1,65 @@
+name: Kiểm tra database thật
+
+# Mỗi thứ Hai 03:30 (giờ Việt Nam), CHỈ ĐỌC database Supabase thật (không ghi gì):
+#   1. Đối chiếu: database thật có đủ bảng, cột, phân quyền, trigger, hàm như supabase/schema.sql không
+#      (thay cho staging — bắt lỗi quên chạy file SQL). Thiếu / khác thì báo đỏ. TECH_DEBT TD-08.
+#   2. Đo hiệu năng các truy vấn nặng nhất so với mục tiêu (docs/kien-truc.md mục 7). Chậm chỉ đánh dấu, không báo đỏ. TD-10.
+# Kết quả ở trang tóm tắt của lượt chạy. Bấm chạy tay: Actions -> "Kiểm tra database thật" -> Run workflow
+# (nên chạy sau khi chạy file SQL trên Supabase để chắc đã đủ). Dùng chung Secret SUPABASE_DB_URL với workflow sao lưu.
+
+on:
+  schedule:
+    - cron: '30 20 * * 0' # 20:30 UTC Chủ nhật = 03:30 thứ Hai giờ Việt Nam
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  doi-chieu:
+    name: Đối chiếu database thật với code
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kiểm tra Secret
+        run: |
+          bash scripts/backup/check-url.sh "$DB_URL"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cài công cụ Postgres 17
+        run: bash scripts/backup/install-pg-client.sh
+      - name: Danh mục mong đợi (schema.sql trên Postgres tạm)
+        run: node scripts/db-check/expected.mjs > expected.txt
+      - name: Danh mục database thật (chỉ đọc)
+        run: /usr/lib/postgresql/17/bin/psql "$DB_URL" -X -q -At -v ON_ERROR_STOP=1 -f scripts/db-check/catalog.sql > real.txt
+      - name: So sánh
+        run: |
+          set -o pipefail
+          node scripts/db-check/compare.mjs expected.txt real.txt | tee -a "$GITHUB_STEP_SUMMARY"
+
+  hieu-nang:
+    name: Đo hiệu năng
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kiểm tra Secret
+        run: |
+          bash scripts/backup/check-url.sh "$DB_URL"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cài công cụ Postgres 17
+        run: bash scripts/backup/install-pg-client.sh
+      - name: Đo (không lưu gì — mỗi truy vấn luôn ROLLBACK)
+        run: |
+          set -o pipefail
+          node scripts/perf/run.mjs "$DB_URL" | tee -a "$GITHUB_STEP_SUMMARY"
