@@ -29,10 +29,14 @@
 | TD-31 | Lãi lỗ: cộng phí bến bãi trên đơn (`orders.parking_fee`) vào chi phí xe, cột "Bến bãi" | Spec Lãi lỗ chốt 01/12/2026 (Q8) | Lãi theo xe cao hơn thực tế | Trung bình | [cần điền] | AnhVinh66 | B1.1 |
 | TD-33 | **Ảnh chứng từ** (Supabase Storage) không có trong bản sao lưu | Sao lưu ảnh cần khoá truy cập toàn bộ kho ảnh, trái quy tắc không dùng khoá quản trị; chủ dự án đồng ý để sau (02/12/2026) | Mất ảnh biên bản, hoá đơn, bill nếu Supabase mất dữ liệu | Trung bình | [cần điền] | Chủ doanh nghiệp | B5.2 |
 | TD-34 | Bản sao lưu chỉ giữ **90 ngày** (giới hạn của GitHub) — ngắn hơn thời hạn lưu chứng từ kế toán | Đủ cho mục đích khôi phục sự cố; lưu lâu dài cần nơi khác (Google Drive, ổ riêng) | Không có bản dữ liệu cũ khi kiểm toán / tranh chấp sau 90 ngày | Trung bình | Sau TD-11 (pháp lý) | Chủ doanh nghiệp | C3.3 |
-| TD-35 | Chưa có bảng đối chiếu **OWASP ASVS** mức 1 (mức 2 cho mục tiền) | Phát hiện khi lập biên bản nghiệm thu 02/12/2026 | Thiếu điều kiện K1 của checklist | Cao | [cần điền] | AnhVinh66 | B6.11, K1 |
-| TD-36 | Chưa có **cam kết mức sẵn sàng** và khung giờ bảo trì (deploy, chạy SQL) | Như trên | Người dùng không biết khi nào hệ thống có thể gián đoạn | Trung bình | [cần điền] | Chủ doanh nghiệp | B5.1 |
+| TD-36 | Chưa có **cam kết mức sẵn sàng** và khung giờ bảo trì (deploy, chạy SQL) | Như trên. **Bản nháp đã có:** `docs/cam-ket-van-hanh.md` — chờ chủ doanh nghiệp sửa số và ký | Người dùng không biết khi nào hệ thống có thể gián đoạn | Trung bình | [cần điền] | Chủ doanh nghiệp | B5.1 |
 | TD-37 | Chưa có **sơ đồ quy trình nghiệp vụ** (đặt xe → giao hàng → thu tiền → đối soát) và **sơ đồ ERD** | Như trên | Khó đối chiếu chức năng với quy trình, người mới khó hiểu dữ liệu | Trung bình | [cần điền] | AnhVinh66 | C1.1, C1.2, A2.2 |
-| TD-38 | Chưa **kiểm thử với người dùng thật** (≥ 3 người / vai trò) có biên bản | Như trên | Giao diện chưa phù hợp thao tác thực tế mà không biết | Trung bình | [cần điền] | Chủ doanh nghiệp | B4.1 |
+| TD-38 | Chưa **kiểm thử với người dùng thật** (≥ 3 người / vai trò) có biên bản | Như trên. **Mẫu đã có:** `docs/bien-ban-dung-thu.md` (việc thử theo từng vai trò) | Giao diện chưa phù hợp thao tác thực tế mà không biết | Trung bình | [cần điền] | Chủ doanh nghiệp | B4.1 |
+| TD-39 | Web chưa gửi header **HSTS** (`Strict-Transport-Security`) | Phát hiện khi đối chiếu ASVS 03/12/2026 (`docs/asvs.md` V3.4.1) | Trình duyệt có thể bị ép dùng HTTP ở lần truy cập đầu | Trung bình | [cần điền] | AnhVinh66 | ASVS V3.4.1, B6.5 |
+| TD-40 | Deploy lên Hostinger bằng **FTP không mã hoá** (mật khẩu FTP đi dạng rõ) | Như trên (V12.2.1) | Lộ mật khẩu FTP → kẻ xấu thay nội dung web | Cao | [cần điền] | AnhVinh66 | ASVS V12.2.1, B6.5 |
+| TD-41 | **Chính sách mật khẩu**: tối thiểu 6 ký tự (cần ≥ 8), chưa chặn mật khẩu phổ biến, ô Admin đặt mật khẩu hiện chữ rõ và thông báo hiện lại mật khẩu, không bắt đổi mật khẩu lần đầu | Như trên (V6.2.1, V6.2.4, V6.2.6, V6.4.1) | Tài khoản dễ bị đoán mật khẩu | Cao | [cần điền] | AnhVinh66 | ASVS V6, B6.1 |
+| TD-42 | Bài **tin tức** chuyển Markdown → HTML bằng `marked` và hiển thị không qua thư viện làm sạch | Như trên (V1.3.1, V3.2.2) | Nội dung độc trong bài (vd. liên kết `javascript:`) chạy cùng tên miền với CMS, có thể đọc phiên đăng nhập nhân viên | Cao | [cần điền] | AnhVinh66 | ASVS V1.3.1, V3.2.2 |
+| TD-43 | Trang CMS đọc `select('*')` thay vì chỉ các cột cần | Như trên (V15.3.1) | Trả thừa dữ liệu (vẫn trong phạm vi RLS) | Trung bình | Theo kỳ | AnhVinh66 | ASVS V15.3.1 |
 
 ## Đã xử lý
 
@@ -40,6 +44,7 @@
 |---|---|---|---|
 | TD-01 | Chưa có sao lưu tự động database | 02/12/2026 | `backup.yml` mỗi đêm 02:00, khoá AES-256, giữ 90 ngày; lượt đầu xanh 02/12/2026 (sau khi đổi mật khẩu database không còn ký tự @) |
 | TD-02 | Chưa diễn tập phục hồi | 02/12/2026 | Lượt diễn tập 46926797467 đạt 35/35 bảng, biên bản `docs/bien-ban-dien-tap-phuc-hoi.md` (chờ ký); tự diễn tập mỗi Chủ nhật |
+| TD-35 | Chưa có bảng đối chiếu OWASP ASVS | 03/12/2026 | `docs/asvs.md`: ASVS 5.0 mức 1, 70 yêu cầu (44 Đạt, 14 Một phần, 4 Không đạt, 8 KAD, ≈ 82%); khoảng trống thành TD-39 → TD-43 |
 | TD-22 | Ngân hàng: khoá cứng sao kê, chỉ sửa được cột khách hàng (rủi ro Rất cao) | 01/12/2026 | `supabase/khoa-sao-ke.sql` (trigger `a1_guard`), thử 32/32 trên Postgres tạm, chủ dự án đã chạy trên Supabase |
 | TD-23 | Ngân hàng: không ai xoá được dòng sao kê, kể cả Admin; thêm dòng bắt buộc có tên file, người tải do database ghi (rủi ro Rất cao) | 01/12/2026 | `supabase/khoa-sao-ke.sql` (bỏ quyền xoá trong RLS + trigger), đã chạy trên Supabase |
 | TD-14 | Thiếu test cho `trips.js`, `fuelRefills.js`, `mgmt.js`; logic tiền nằm trong `chi-tien`, `dieu-hanh`, `lai-lo` | 01/12/2026 | Giai đoạn 4: thêm test, tách sang `lib/expenses.js`, `lib/dashboard.js`, `lib/profit.js` (chỉ chuyển chỗ); 89 → 187 test |

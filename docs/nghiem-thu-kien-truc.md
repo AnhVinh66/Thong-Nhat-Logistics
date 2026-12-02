@@ -64,7 +64,7 @@
 | B6.8 | Log không chứa dữ liệu nhạy cảm | B | Một phần | Edge Function chỉ log tên lỗi; `audit_log` chứa dữ liệu cá nhân theo thiết kế (để khôi phục) — nêu trong `docs/phap-ly/du-lieu-ca-nhan.md` G5 |
 | B6.9 | Thư viện phụ thuộc không có lỗ hổng cao | B | Đạt | Trạm 2 (`npm audit` mức high) |
 | B6.10 | Rate limit, CORS không để `*` | B | Một phần | CORS Edge Function giới hạn tên miền (TD-05); rate limit theo mặc định của Supabase Auth, chưa cấu hình riêng |
-| B6.11 | Đối chiếu OWASP ASVS L1 (L2 cho mục tiền) | B | Không đạt | Chưa có bảng đối chiếu ASVS (TD-35) |
+| B6.11 | Đối chiếu OWASP ASVS L1 (L2 cho mục tiền) | B | Một phần | `docs/asvs.md`: ASVS 5.0 mức 1 ≈ 82% (44 Đạt / 14 Một phần / 4 Không đạt); còn HSTS, FTP, chính sách mật khẩu, làm sạch HTML tin tức (TD-39 → TD-42); mức 2 chưa làm |
 | B7.1 | Có người trong công ty hiểu và ký bàn giao | B | Không đạt | Chờ ký (điều kiện K4) |
 | B7.2 | Module phân tách, phụ thuộc một chiều | B | Một phần | Module theo nghiệp vụ (`app/nhan-vien/<muc>/`), phép tính trong `lib/`; chưa có công cụ kiểm tra phụ thuộc giữa module |
 | B7.3 | Test tự động, độ phủ logic cốt lõi | B | Một phần | 200+ test; phép tính tiền trong `lib/` và quyền database có test; chưa đo % độ phủ |
@@ -195,7 +195,7 @@ Không còn rủi ro mức **Rất cao** nào ở trạng thái "mở" chưa có
 
 | # | Điều kiện | Trạng thái | Còn thiếu |
 |---|---|---|---|
-| K1 | Toàn bộ hạng mục an toàn thông tin mức B đạt | **Chưa đủ** | B6.11 (bảng ASVS, TD-35); B6.5, B6.8, B6.10 một phần |
+| K1 | Toàn bộ hạng mục an toàn thông tin mức B đạt | **Chưa đủ** | B6.5, B6.8, B6.10, B6.11 một phần — khoảng trống cụ thể: TD-39 → TD-42 (`docs/asvs.md`) |
 | K2 | C4 L1, L2 khớp thực tế | **Đủ** | — |
 | K3 | SPEC đủ dựng lại module | **Đủ cho 5 mục chạm tiền**; mục khác chưa | TD-13 |
 | K4 | Người trong công ty ký nhận hiểu và bảo trì được | **Chưa đủ** | Ký mục L dưới đây sau khi đọc `docs/` |
@@ -208,10 +208,10 @@ Không còn rủi ro mức **Rất cao** nào ở trạng thái "mở" chưa có
 
 | | Đạt | Một phần | Không đạt | KAD | Tổng (trừ KAD) |
 |---|---:|---:|---:|---:|---:|
-| Bắt buộc (B) | 56 | 46 | 8 | 4 | 110 |
+| Bắt buộc (B) | 56 | 47 | 7 | 4 | 110 |
 | Khuyến nghị (K) | 6 | 7 | 1 | 4 | 14 |
 
-Tỷ lệ đáp ứng hạng mục B (Đạt = 1, Một phần = 0,5, trừ KAD): **71,8%**. Tổng số hạng mục đã chấm: 132.
+Tỷ lệ đáp ứng hạng mục B (Đạt = 1, Một phần = 0,5, trừ KAD): **72,3%**. Tổng số hạng mục đã chấm: 132.
 
 ### L. Biên bản kết luận
 
@@ -221,12 +221,12 @@ Module/Hệ thống: Thống Nhất Logistic (website + Thống Nhất CMS + app
 Phiên bản: commit ............ (nhánh main)
 Ngày đánh giá: 02/12/2026
 Người đánh giá: Claude Code (theo yêu cầu chủ dự án); người phụ trách: ...................
-Tổng số hạng mục (B): 110   Đạt: 56   Một phần: 46   Không đạt: 8   (KAD: 4)
+Tổng số hạng mục (B): 110   Đạt: 56   Một phần: 47   Không đạt: 7   (KAD: 4)
 Rủi ro mức Rất cao còn mở: 0 chưa có biện pháp (R05 đã giảm, đóng khi ký K4)
 Điều kiện K1–K8: ☐ Đủ ☒ Chưa đủ (thiếu K1, K4, K8)
 Kết luận (đề xuất):
 ☐ ĐỒNG Ý triển khai
-☐ ĐỒNG Ý CÓ ĐIỀU KIỆN — hệ thống đang vận hành; khắc phục K1 (TD-35), K8 (pháp lý)
+☐ ĐỒNG Ý CÓ ĐIỀU KIỆN — hệ thống đang vận hành; khắc phục K1 (TD-39 → TD-42), K8 (pháp lý)
   và ký K4 trước ngày: ................
 ☐ KHÔNG ĐỒNG Ý — lý do: ......................................
 Người phê duyệt kiến trúc: .................. Ngày: ............
