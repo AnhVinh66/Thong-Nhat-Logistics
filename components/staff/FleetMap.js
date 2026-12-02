@@ -61,6 +61,14 @@ function drawArrows(L, map, layer, track) {
   }
 }
 
+// Nguồn ảnh nền bản đồ, thử lần lượt: ô nào nguồn trước lỗi (mạng chặn tên miền…) thì tải lại từ nguồn sau.
+// Không dùng CARTO: nay đòi khoá API, trả về ảnh "API KEY REQUIRED" chứ không báo lỗi.
+const TILE_SOURCES = [
+  'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', // OpenStreetMap HOT, tên địa danh tiếng Việt
+  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', // Esri
+];
+
 // vehicles: [{ id, plate, x, y, heading, tone }] · track: [{ x, y }] · stops: [{ x, y, label }]
 // fitKey: đổi giá trị thì bản đồ canh lại cho vừa (làm mới vị trí thì không canh lại) · focus: { x, y, n } để bay tới một điểm
 export default function FleetMap({ vehicles = [], track = [], stops = [], fitKey = '', focus = null }) {
@@ -75,7 +83,13 @@ export default function FleetMap({ vehicles = [], track = [], stops = [], fitKey
     import('leaflet').then(({ default: L }) => {
       if (dead || ref.current) return;
       const map = L.map(box.current, { zoomAnimation: false }).setView([20.98, 105.85], 9);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+      const tiles = L.tileLayer(TILE_SOURCES[0], { subdomains: 'abc', maxZoom: 19, attribution: '&copy; OpenStreetMap · Esri' }).addTo(map);
+      tiles.on('tileerror', ({ tile, coords }) => {
+        const next = Number(tile.dataset.src || 0) + 1;
+        if (next >= TILE_SOURCES.length) return; // hết nguồn thì thôi, tránh lặp vô hạn
+        tile.dataset.src = String(next);
+        tile.src = L.Util.template(TILE_SOURCES[next], { ...coords, s: 'a' });
+      });
       ref.current = { L, map, layer: L.layerGroup().addTo(map), arrows: L.layerGroup().addTo(map) };
       map.on('zoomend', () => setZoom(map.getZoom()));
       setReady(true);
