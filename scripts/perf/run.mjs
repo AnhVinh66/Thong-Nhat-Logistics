@@ -66,9 +66,12 @@ for (const q of QUERIES) {
   rows.push(`| ${q.name} | ${ms.toFixed(0)} | ${q.target} | ${ms <= q.target ? '✓' : '⚠ chậm hơn mục tiêu'} | ${scans.join(', ') || '—'} |`);
 }
 
-console.log('## Đo hiệu năng trên database thật', '');
-console.log(`- ${rlsNote}. Mỗi truy vấn chạy trong giao dịch chỉ đọc rồi huỷ (ROLLBACK), không thay đổi dữ liệu.`);
-console.log('- Thời gian = thời gian database xử lý (chưa gồm đường truyền tới trình duyệt và thời gian vẽ trang).', '');
+// Dòng trống bắt buộc giữa tiêu đề, danh sách và bảng, nếu không GitHub không vẽ thành bảng
+console.log('## Đo hiệu năng trên database thật');
+console.log('');
+console.log(`- ${rlsNote}. Mỗi truy vấn chạy trong một giao dịch rồi huỷ (ROLLBACK), không thay đổi dữ liệu.`);
+console.log('- Thời gian = thời gian database xử lý (chưa gồm đường truyền tới trình duyệt và thời gian vẽ trang).');
+console.log('');
 console.log('| Truy vấn | Thời gian (ms) | Mục tiêu (ms) | Kết quả | Quét cả bảng lớn (gợi ý index) |');
 console.log('|---|---:|---:|---|---|');
 for (const r of rows) console.log(r);

@@ -182,11 +182,28 @@ Phân tích mối đe doạ theo từng mục: phần "Threat model" trong `docs
 2. Viết file `supabase/<ten>-index.sql` (chạy lại an toàn: `create index if not exists`), thêm vào `schema.sql`, test trên Postgres tạm (trạm 5 tự kiểm tra `schema.sql` nạp được).
 3. Chạy file trên Supabase, bấm chạy tay "Kiểm tra database thật" để đo lại; ghi kết quả vào mục 8 (Lịch sử) bên dưới.
 
-Lần đo đầu tiên trên database thật: [cần điền sau lượt chạy đầu của "Kiểm tra database thật"]. Chưa thêm index nào (REQ-04 giai đoạn 5: chỉ thêm khi đo thấy chậm).
+**Lần đo đầu tiên trên database thật — 03/12/2026** (lượt "Kiểm tra database thật" 46929346032, quyền Admin, có RLS; dữ liệu còn ít: 8 đơn, 50 dòng sao kê):
+
+| Truy vấn | Thời gian (ms) | Mục tiêu (ms) | Kết quả |
+|---|---:|---:|---|
+| Đơn hàng: danh sách mọi đơn kèm khách và điểm trả | 42 | 1000 | ✓ |
+| Thu tiền: danh sách phiếu Thu kèm phân bổ, đơn, sao kê | 40 | 1000 | ✓ |
+| Chi tiền: danh sách phiếu Chi | 20 | 1000 | ✓ |
+| Khách hàng: danh sách kèm đơn và tiền đã thu | 5 | 1000 | ✓ |
+| Ngân hàng: 1 trang sao kê (50 dòng) | 47 | 1000 | ✓ |
+| Ngân hàng: tổng tiền vào / ra (bank_totals) | 3 | 1000 | ✓ |
+| Kiểm soát nội bộ: 200 dòng nhật ký | 3 | 1000 | ✓ |
+| Lãi lỗ theo xe cả năm (vehicle_profit) | 11 | 3000 | ✓ |
+| Công nợ theo tuổi nợ (receivable_aging) | 7 | 3000 | ✓ |
+| Bảng điều hành: xe × tháng, 13 tháng | 69 | 3000 | ✓ |
+| Bảng điều hành: chi phí chung, 13 tháng | 1 | 3000 | ✓ |
+
+Kết luận: mọi truy vấn nhanh hơn mục tiêu từ 14 lần trở lên; không có bước quét cả bảng lớn. **Không cần thêm index** (REQ-04 giai đoạn 5). Đo lại tự động mỗi thứ Hai; khi dữ liệu tăng (vài nghìn đơn) xem lại bảng này.
 
 ## 8. Lịch sử thay đổi tài liệu
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
 | 1.0 | 01/12/2026 | Bản đầu tiên (giai đoạn 3 của kế hoạch đáp ứng checklist kiến trúc) |
-| 1.1 | 02/12/2026 | Không làm staging (5.3); sao lưu, khôi phục (5.4); mục tiêu hiệu năng (mục 8) |
+| 1.1 | 02/12/2026 | Không làm staging (5.3); sao lưu, khôi phục (5.4); mục tiêu hiệu năng (mục 7) |
+| 1.2 | 03/12/2026 | Kết quả lần đo hiệu năng đầu tiên (mục 7) |

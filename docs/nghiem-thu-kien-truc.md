@@ -39,7 +39,7 @@
 | B1.3 | Không có chức năng thừa | K | Một phần | Chưa rà soát toàn bộ |
 | B2.1 | Thời gian phản hồi mục tiêu | B | Đạt | `kien-truc.md` mục 7 (danh sách < 1 s, báo cáo < 3 s) |
 | B2.2 | Thông lượng đỉnh theo số liệu thật | B | Một phần | Bảng có trong `kien-truc.md` mục 7, **số liệu thật chờ chủ doanh nghiệp điền** |
-| B2.3 | Kiểm tra N+1, thiếu index (EXPLAIN ANALYZE) | B | Một phần | Công cụ đo xong (`scripts/perf/`, workflow "Kiểm tra database thật"); **chờ lượt đo đầu trên database thật** (TD-10) |
+| B2.3 | Kiểm tra N+1, thiếu index (EXPLAIN ANALYZE) | B | Đạt | Đo mỗi thứ Hai trên database thật (`scripts/perf/`); lần đầu 03/12/2026: 11/11 truy vấn đạt, chậm nhất 69 ms, không có quét cả bảng lớn, không cần index (`kien-truc.md` mục 7) |
 | B2.4 | Báo cáo nặng tách khỏi giao dịch | K | KAD | Quy mô hiện tại báo cáo chạy bằng hàm SQL trong vài ms; xem lại nếu đo thấy chậm |
 | B3.1 | Hợp đồng giao tiếp (API contract) có phiên bản | B | Một phần | API do Supabase sinh từ cấu trúc database; `schema.sql` là hợp đồng, có test và đối chiếu với database thật; không có OpenAPI / số phiên bản riêng |
 | B3.2 | Thay đổi API không phá bên gọi | B | Một phần | Web và database cùng một chủ, quy trình "chạy SQL trước rồi deploy" (runbook 1, 6) + đối chiếu database thật; không có test hợp đồng riêng |
@@ -50,7 +50,7 @@
 | B4.3 | Thao tác nguy hiểm có xác nhận và ghi vết | B | Đạt | Hỏi xác nhận trước xoá / duyệt / khoá sổ; `audit_log` (ADR-0006) |
 | B4.4 | Dùng được trên thiết bị, đường truyền thực tế | K | Không đạt | App lái xe chưa có chế độ mất mạng (TD-16) |
 | B5.1 | Cam kết mức sẵn sàng và khung giờ bảo trì | B | Không đạt | Chưa có cam kết (TD-36); phụ thuộc Supabase Free, Hostinger |
-| B5.2 | Sao lưu tự động và đã diễn tập phục hồi | B | Một phần | Sao lưu mỗi đêm + diễn tập mỗi tuần đã có (`backup.yml`, `restore-test.yml`); **chờ lượt đầu và biên bản** (TD-01, TD-02) |
+| B5.2 | Sao lưu tự động và đã diễn tập phục hồi | B | Đạt | Sao lưu mỗi đêm (`backup.yml`), diễn tập 02/12/2026 đạt 35/35 bảng (`docs/bien-ban-dien-tap-phuc-hoi.md`), diễn tập tự động mỗi Chủ nhật; biên bản chờ ký |
 | B5.3 | Chịu lỗi khi thành phần phụ hỏng | B | Một phần | Deploy thử lại 5 lần; Vietmap hỏng không ảnh hưởng mục khác; không có hàng đợi / circuit breaker (không cần ở kiến trúc hiện tại) |
 | B5.4 | Thao tác lặp không tạo dữ liệu trùng | B | Một phần | Sao kê chống trùng, mỗi lần đổ dầu một phiếu, khôi phục không chèn trùng; tạo đơn / phiếu bấm 2 lần chưa có khoá chống trùng |
 | B5.5 | Giám sát và cảnh báo | B | Một phần | GitHub gửi email khi sao lưu / deploy / kiểm tra báo đỏ; giám sát web: hướng dẫn xong (runbook 13), **chờ tạo UptimeRobot** (TD-09) |
@@ -180,12 +180,12 @@
 | R07 | Microservice quá sức | Cao | **Không có** | Không dùng |
 | R08 | Dữ liệu chủ trùng lặp | Cao | **Không có** | Một database |
 | R09 | Thư viện có lỗ hổng | Cao | **Đóng** | Trạm 2 |
-| R10 | Sao lưu chưa từng phục hồi thử | Cao | **Giảm, còn mở** | Đóng khi lượt diễn tập đầu đạt và có biên bản (K6) |
+| R10 | Sao lưu chưa từng phục hồi thử | Cao | **Đóng** | Diễn tập 02/12/2026 đạt 35/35 bảng; tự diễn tập mỗi tuần |
 | R11 | Sai tiền do thiếu test | Cao | **Giảm** | Test phép tính + test database; còn TD-19 → TD-31 |
 | R12 | Log lộ dữ liệu nhạy cảm | TB | **Còn mở** | Nhật ký giữ dữ liệu cá nhân theo thiết kế (G5) |
 | R13 | Vi phạm bảo vệ dữ liệu / lưu chứng từ | Cao | **Còn mở** | Chờ ý kiến pháp lý (K8) |
 | R14 | Sinh module nhanh hơn năng lực tiếp nhận | Cao | **Giảm** | Quy trình REQ, làm từng mục, 5 trạm CI |
-| R15 | Chậm do N+1 / thiếu index | TB | **Giảm** | Công cụ đo hằng tuần; chờ lượt đo đầu |
+| R15 | Chậm do N+1 / thiếu index | TB | **Đóng (đang theo dõi)** | Lần đo đầu 03/12/2026: mọi truy vấn < 70 ms; đo lại mỗi tuần |
 
 Không còn rủi ro mức **Rất cao** nào ở trạng thái "mở" chưa có biện pháp, trừ R05 (giảm, chờ ký K4).
 
@@ -200,7 +200,7 @@ Không còn rủi ro mức **Rất cao** nào ở trạng thái "mở" chưa có
 | K3 | SPEC đủ dựng lại module | **Đủ cho 5 mục chạm tiền**; mục khác chưa | TD-13 |
 | K4 | Người trong công ty ký nhận hiểu và bảo trì được | **Chưa đủ** | Ký mục L dưới đây sau khi đọc `docs/` |
 | K5 | CI đủ 5 cổng tự động | **Đủ** | — |
-| K6 | Đã diễn tập phục hồi thành công | **Chưa đủ** | Lượt "Diễn tập khôi phục" đầu tiên + `docs/bien-ban-dien-tap-phuc-hoi.md` |
+| K6 | Đã diễn tập phục hồi thành công | **Đủ** | Biên bản lần 1 (02/12/2026) — chờ chủ doanh nghiệp ký |
 | K7 | Không còn rủi ro Rất cao đang mở | **Đủ** (R05 đã giảm, đóng cùng K4) | — |
 | K8 | Rà soát pháp lý cho mục chạm tiền / dữ liệu cá nhân | **Chưa đủ** | Ý kiến người tư vấn cho `docs/phap-ly/du-lieu-ca-nhan.md` |
 
@@ -208,10 +208,10 @@ Không còn rủi ro mức **Rất cao** nào ở trạng thái "mở" chưa có
 
 | | Đạt | Một phần | Không đạt | KAD | Tổng (trừ KAD) |
 |---|---:|---:|---:|---:|---:|
-| Bắt buộc (B) | 54 | 48 | 8 | 4 | 110 |
+| Bắt buộc (B) | 56 | 46 | 8 | 4 | 110 |
 | Khuyến nghị (K) | 6 | 7 | 1 | 4 | 14 |
 
-Tỷ lệ đáp ứng hạng mục B (Đạt = 1, Một phần = 0,5, trừ KAD): **71%**. Tổng số hạng mục đã chấm: 132.
+Tỷ lệ đáp ứng hạng mục B (Đạt = 1, Một phần = 0,5, trừ KAD): **71,8%**. Tổng số hạng mục đã chấm: 132.
 
 ### L. Biên bản kết luận
 
@@ -221,12 +221,12 @@ Module/Hệ thống: Thống Nhất Logistic (website + Thống Nhất CMS + app
 Phiên bản: commit ............ (nhánh main)
 Ngày đánh giá: 02/12/2026
 Người đánh giá: Claude Code (theo yêu cầu chủ dự án); người phụ trách: ...................
-Tổng số hạng mục (B): 110   Đạt: 54   Một phần: 48   Không đạt: 8   (KAD: 4)
+Tổng số hạng mục (B): 110   Đạt: 56   Một phần: 46   Không đạt: 8   (KAD: 4)
 Rủi ro mức Rất cao còn mở: 0 chưa có biện pháp (R05 đã giảm, đóng khi ký K4)
-Điều kiện K1–K8: ☐ Đủ ☒ Chưa đủ (thiếu K1, K4, K6, K8)
+Điều kiện K1–K8: ☐ Đủ ☒ Chưa đủ (thiếu K1, K4, K8)
 Kết luận (đề xuất):
 ☐ ĐỒNG Ý triển khai
-☐ ĐỒNG Ý CÓ ĐIỀU KIỆN — hệ thống đang vận hành; khắc phục K1 (TD-35), K6 (diễn tập đầu), K8 (pháp lý)
+☐ ĐỒNG Ý CÓ ĐIỀU KIỆN — hệ thống đang vận hành; khắc phục K1 (TD-35), K8 (pháp lý)
   và ký K4 trước ngày: ................
 ☐ KHÔNG ĐỒNG Ý — lý do: ......................................
 Người phê duyệt kiến trúc: .................. Ngày: ............
